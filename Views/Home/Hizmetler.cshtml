@@ -1,0 +1,71 @@
+@model List<VetClinic.Models.Hizmet>
+@{
+    ViewData["Title"] = "Hizmetlerimiz";
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1 class="mb-1">Sunduğumuz Hizmetler</h1>
+        <p class="mb-0">Evcil hayvanlarınızın sağlığı ve konforu için kliniklerimizde uygulanan veterinerlik hizmetleri.</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        @if (Model == null || !Model.Any())
+        {
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-info-circle display-5 text-muted mb-3 d-block"></i>
+                <p class="text-muted">Şu an listelenebilecek aktif hizmet bulunmamaktadır.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var hizmet in Model)
+            {
+                var iconClass = hizmet.Ad.ToLower() switch
+                {
+                    var s when s.Contains("muayene") => "bi-heart-pulse",
+                    var s when s.Contains("aşı") => "bi-shield-plus",
+                    var s when s.Contains("kısır") => "bi-bandaid",
+                    var s when s.Contains("diş") => "bi-sparkles",
+                    var s when s.Contains("tıraş") => "bi-scissors",
+                    var s when s.Contains("tahlil") => "bi-droplet",
+                    _ => "bi-clipboard2-pulse"
+                };
+                <div class="col-md-6 col-lg-4">
+                    <div class="service-card">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="service-icon-box">
+                                <i class="bi @iconClass"></i>
+                            </div>
+                            <span class="badge bg-light text-secondary border">
+                                @(hizmet.Klinik?.Ad ?? "Genel Klinik")
+                            </span>
+                        </div>
+                        <h5 class="fw-bold mb-2">@hizmet.Ad</h5>
+                        <p class="text-muted small mb-3 flex-grow-1">@(hizmet.Aciklama ?? "Uzman hekimlerimiz tarafından randevu ile uygulanmaktadır.")</p>
+                        <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="service-price">₺@hizmet.Ucret.ToString("N0")</span>
+                                <div class="service-duration"><i class="bi bi-clock me-1"></i>@hizmet.SureDakika dk</div>
+                            </div>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <a asp-controller="Randevu" asp-action="Create" class="btn btn-outline-primary btn-sm">
+                                    Randevu Al
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary btn-sm">
+                                    Giriş Yap
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>

@@ -1,0 +1,80 @@
+@model List<(VetClinic.Models.ApplicationUser user, IList<string> roles)>
+@{
+    ViewData["Title"] = "Kullanıcı ve Rol Yönetimi";
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1 class="mb-1">Kullanıcı ve Rol Yönetimi</h1>
+        <p class="mb-0">Sistemdeki kullanıcıları inceleyin ve yetki rollerini düzenleyin.</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Kullanıcı</th>
+                            <th>E-Posta</th>
+                            <th>Kayıt Tarihi</th>
+                            <th>Mevcut Rol</th>
+                            <th class="text-end">Rol Değiştir</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var mevcutRol = item.roles.FirstOrDefault() ?? "Uye";
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="user-avatar" style="width:34px; height:34px; font-size:.9rem;">
+                                            @(item.user.AdSoyad?.Length > 0 ? item.user.AdSoyad.Substring(0, 1).ToUpper() : "U")
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold">@item.user.AdSoyad</div>
+                                            <div class="small text-muted">ID: @item.user.Id.Substring(0, Math.Min(8, item.user.Id.Length))...</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@item.user.Email</td>
+                                <td>@item.user.KayitTarihi.ToString("dd.MM.yyyy")</td>
+                                <td>
+                                    @switch (mevcutRol)
+                                    {
+                                        case "Admin":
+                                            <span class="badge bg-danger"><i class="bi bi-shield-lock me-1"></i>Admin</span>
+                                            break;
+                                        case "Veteriner":
+                                            <span class="badge bg-success"><i class="bi bi-heart-pulse me-1"></i>Veteriner</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-primary"><i class="bi bi-person me-1"></i>Üye</span>
+                                            break;
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <form asp-action="RolDegistir" method="post" class="d-inline-flex gap-2 justify-content-end align-items-center">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@item.user.Id" />
+                                        <select name="rol" class="form-select form-select-sm" style="width: 130px;">
+                                            <option value="Uye" selected="@(mevcutRol == "Uye")">Üye</option>
+                                            <option value="Veteriner" selected="@(mevcutRol == "Veteriner")">Veteriner</option>
+                                            <option value="Admin" selected="@(mevcutRol == "Admin")">Admin</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                                            Güncelle
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

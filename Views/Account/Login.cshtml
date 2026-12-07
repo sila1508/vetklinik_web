@@ -1,0 +1,87 @@
+@{
+    ViewData["Title"] = "Giriş Yap";
+    Layout = "_Layout";
+}
+
+<section class="auth-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5 col-lg-4">
+                <div class="mb-4 text-center">
+                    <h1 class="h3 fw-bold mb-1">Hesabınıza Giriş Yapın</h1>
+                    <p class="text-muted small mb-0">Randevu ve hasta kayıtlarınıza erişin</p>
+                </div>
+
+                <div class="card auth-card">
+                    <div class="card-body p-4">
+                        <form asp-action="Login" method="post">
+                            <div asp-validation-summary="All" class="alert alert-danger py-2 small" style="display:none"></div>
+                            @Html.AntiForgeryToken()
+
+                            <div class="mb-3">
+                                <label class="form-label">E-posta</label>
+                                <input type="email" name="Email" class="form-control" placeholder="ornek@sakarya.edu.tr" required autofocus />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Şifre</label>
+                                <div class="input-group">
+                                    <input type="password" name="Password" class="form-control" placeholder="••••••" required />
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword(this)" aria-label="Şifreyi göster">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mb-4 d-flex justify-content-between align-items-center">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="RememberMe" id="rememberMe" />
+                                    <label class="form-check-label small" for="rememberMe">Beni hatırla</label>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-2">
+                                Giriş Yap
+                            </button>
+                        </form>
+
+                        <hr class="my-3">
+                        <div class="text-center small text-muted">
+                            Hesabınız yok mu?
+                            <a asp-action="Register" class="fw-semibold">Kayıt Olun</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3 p-3 rounded border small text-muted" style="background-color: var(--bg-surface);">
+                    <div class="fw-semibold text-dark mb-1">Demo Hesap Bilgileri</div>
+                    <div><strong>Admin:</strong> ogrencinumarasi@sakarya.edu.tr / sau</div>
+                    <div><strong>Üye:</strong> demo@sakarya.edu.tr / Demo123!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+function togglePassword(btn) {
+    var input = btn.previousElementSibling;
+    var icon = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'bi bi-eye-slash';
+    } else {
+        input.type = 'password';
+        icon.className = 'bi bi-eye';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var vs = document.querySelector('[data-valmsg-summary]');
+    if (vs && vs.querySelectorAll('li').length > 0) {
+        vs.closest('.alert')?.removeAttribute('style');
+    }
+});
+</script>
+}

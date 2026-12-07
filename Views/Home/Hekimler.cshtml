@@ -1,0 +1,85 @@
+@model List<VetClinic.Models.Hekim>
+@{
+    ViewData["Title"] = "Uzman Hekimlerimiz";
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1 class="mb-1">Hekim Kadromuz</h1>
+        <p class="mb-0">Evcil dostlarınızın muayene ve tedavisinde görev alan deneyimli veteriner hekimlerimiz.</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        @if (Model == null || !Model.Any())
+        {
+            <div class="col-12 text-center py-5">
+                <i class="bi bi-info-circle display-5 text-muted mb-3 d-block"></i>
+                <p class="text-muted">Şu an aktif hekim listesi bulunmamaktadır.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var hekim in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="doctor-card p-4 text-center h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="doctor-avatar mx-auto mb-3">
+                                <span>@(hekim.AdSoyad.Length > 0 ? hekim.AdSoyad.Substring(0, 1).ToUpper() : "H")</span>
+                            </div>
+                            <h5 class="fw-bold mb-1">@hekim.AdSoyad</h5>
+                            <div class="text-primary fw-medium small mb-2">@(hekim.UzmanlikAlanlari ?? "Genel Veteriner Hekim")</div>
+                            <div class="badge bg-light text-secondary border mb-3">
+                                <i class="bi bi-building me-1"></i>@(hekim.Klinik?.Ad ?? "PawCare Kliniği")
+                            </div>
+
+                            @if (hekim.Musaitlikler != null && hekim.Musaitlikler.Any())
+                            {
+                                <div class="text-start p-3 rounded border small mt-2" style="background-color: var(--bg-page);">
+                                    <div class="fw-semibold mb-2 text-dark"><i class="bi bi-calendar3 me-1 text-primary"></i>Çalışma Saatleri</div>
+                                    <ul class="list-unstyled mb-0">
+                                        @foreach (var m in hekim.Musaitlikler.OrderBy(x => (int)x.Gun))
+                                        {
+                                            string gunAd = m.Gun switch
+                                            {
+                                                DayOfWeek.Monday => "Pazartesi",
+                                                DayOfWeek.Tuesday => "Salı",
+                                                DayOfWeek.Wednesday => "Çarşamba",
+                                                DayOfWeek.Thursday => "Perşembe",
+                                                DayOfWeek.Friday => "Cuma",
+                                                DayOfWeek.Saturday => "Cumartesi",
+                                                DayOfWeek.Sunday => "Pazar",
+                                                _ => m.Gun.ToString()
+                                            };
+                                            <li class="d-flex justify-content-between py-1 border-bottom border-light">
+                                                <span class="text-muted">@gunAd</span>
+                                                <span class="fw-medium">@m.BaslangicSaati.ToString("HH:mm") – @m.BitisSaati.ToString("HH:mm")</span>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="mt-4 pt-3 border-top">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <a asp-controller="Randevu" asp-action="Create" class="btn btn-primary w-100">
+                                    Randevu Al
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary w-100">
+                                    Randevu İçin Giriş Yap
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>

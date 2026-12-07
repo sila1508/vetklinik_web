@@ -1,0 +1,64 @@
+@model VetClinic.ViewModels.HekimVM
+@{
+    ViewData["Title"] = "Yeni Hekim Ekle";
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1 class="mb-1">Yeni Veteriner Hekim Ekle</h1>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="AdSoyad" class="form-label">Ad Soyad *</label>
+                                <input asp-for="AdSoyad" class="form-control" required />
+                                <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="KlinikId" class="form-label">Bağlı Olduğu Klinik *</label>
+                                <select asp-for="KlinikId" class="form-select" asp-items="ViewBag.Klinikler" required>
+                                    <option value="">Klinik seçiniz...</option>
+                                </select>
+                                <span asp-validation-for="KlinikId" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="UzmanlikAlanlari" class="form-label">Uzmanlık Alanları</label>
+                                <input asp-for="UzmanlikAlanlari" class="form-control" placeholder="Örn: Cerrahi, Dahiliye, Dermatoloji" />
+                                <span asp-validation-for="UzmanlikAlanlari" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label">E-Posta</label>
+                                <input asp-for="Email" type="email" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Telefon" class="form-label">Telefon</label>
+                                <input asp-for="Telefon" class="form-control" />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch mt-2">
+                                    <input asp-for="Aktif" class="form-check-input" type="checkbox" checked />
+                                    <label asp-for="Aktif" class="form-check-label">Aktif Hekim</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                            <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

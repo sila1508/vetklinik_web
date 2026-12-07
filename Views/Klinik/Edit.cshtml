@@ -1,0 +1,62 @@
+@model VetClinic.ViewModels.KlinikVM
+@{
+    ViewData["Title"] = $"{Model.Ad} - Düzenle";
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1 class="mb-1">@Model.Ad Bilgilerini Düzenle</h1>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label asp-for="Ad" class="form-label">Klinik Adı *</label>
+                                <input asp-for="Ad" class="form-control" required />
+                                <span asp-validation-for="Ad" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-12">
+                                <label asp-for="Adres" class="form-label">Adres *</label>
+                                <input asp-for="Adres" class="form-control" required />
+                                <span asp-validation-for="Adres" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-12">
+                                <label asp-for="Telefon" class="form-label">Telefon</label>
+                                <input asp-for="Telefon" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="AcilisSaati" class="form-label">Açılış Saati *</label>
+                                <input asp-for="AcilisSaati" type="time" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="KapanisSaati" class="form-label">Kapanış Saati *</label>
+                                <input asp-for="KapanisSaati" type="time" class="form-control" required />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch mt-2">
+                                    <input asp-for="Aktif" class="form-check-input" type="checkbox" />
+                                    <label asp-for="Aktif" class="form-check-label">Aktif</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                            <button type="submit" class="btn btn-primary px-4">Güncelle</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

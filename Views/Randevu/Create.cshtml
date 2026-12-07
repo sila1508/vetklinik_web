@@ -1,0 +1,167 @@
+@model VetClinic.ViewModels.RandevuOlusturVM
+@{
+    ViewData["Title"] = "Randevu Al";
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1 class="mb-1">Randevu Oluştur</h1>
+        <p class="mb-0">Hekiminizi, hizmetinizi ve size uygun saati seçerek randevu planlayın.</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post" id="randevuForm">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="All" class="alert alert-danger py-2 small" style="@(ViewData.ModelState.IsValid ? "display:none;" : "")"></div>
+
+                        <div class="row g-3">
+                            <!-- Hayvan Seçimi -->
+                            <div class="col-md-12">
+                                <label asp-for="HayvanId" class="form-label fw-bold">Evcil Hayvanınız *</label>
+                                <select asp-for="HayvanId" class="form-select" asp-items="ViewBag.Hayvanlar" required>
+                                    <option value="">Lütfen hayvanınızı seçiniz...</option>
+                                </select>
+                                <span asp-validation-for="HayvanId" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Hizmet Seçimi -->
+                            <div class="col-md-6">
+                                <label asp-for="HizmetId" class="form-label fw-bold">Almak İstediğiniz Hizmet *</label>
+                                <select asp-for="HizmetId" class="form-select" id="hizmetSelect" asp-items="ViewBag.Hizmetler" required>
+                                    <option value="">Hizmet seçiniz...</option>
+                                </select>
+                                <span asp-validation-for="HizmetId" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Hekim Seçimi -->
+                            <div class="col-md-6">
+                                <label asp-for="HekimId" class="form-label fw-bold">Hekim Tercihi *</label>
+                                <select asp-for="HekimId" class="form-select" id="hekimSelect" asp-items="ViewBag.Hekimler" required>
+                                    <option value="">Hekim seçiniz...</option>
+                                </select>
+                                <span asp-validation-for="HekimId" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Randevu Tarihi -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Randevu Tarihi *</label>
+                                <input type="date" id="tarihInput" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                            </div>
+
+                            <!-- Müsait Saat Seçimi (AJAX ile beslenir) -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Uygun Randevu Saati *</label>
+                                <select id="saatSelect" class="form-select" required>
+                                    <option value="">Önce hekim ve tarih seçiniz...</option>
+                                </select>
+                                <div id="saatLoading" class="spinner-border spinner-border-sm text-primary mt-2" style="display:none;" role="status">
+                                    <span class="visually-hidden">Yükleniyor...</span>
+                                </div>
+                                <small id="saatBilgi" class="text-muted d-block mt-1"></small>
+                            </div>
+
+                            <!-- Form Gönderiminde Tarih + Saat Birleştirilir -->
+                            <input type="hidden" asp-for="RandevuTarihi" id="randevuTarihiHidden" />
+
+                            <!-- Randevu Notu -->
+                            <div class="col-12">
+                                <label asp-for="SahipNotu" class="form-label">Şikayet / Belirtiler / Ön Bilgi</label>
+                                <textarea asp-for="SahipNotu" class="form-control" rows="3" placeholder="Evcil hayvanınızdaki şikayetleri veya hekime iletmek istediğiniz notları yazabilirsiniz..."></textarea>
+                                <span asp-validation-for="SahipNotu" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                            <button type="submit" class="btn btn-primary px-4" id="submitBtn">
+                                <i class="bi bi-calendar-check me-1"></i>Randevuyu Onayla
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const hekimSelect = document.getElementById('hekimSelect');
+    const hizmetSelect = document.getElementById('hizmetSelect');
+    const tarihInput = document.getElementById('tarihInput');
+    const saatSelect = document.getElementById('saatSelect');
+    const saatLoading = document.getElementById('saatLoading');
+    const saatBilgi = document.getElementById('saatBilgi');
+    const randevuTarihiHidden = document.getElementById('randevuTarihiHidden');
+    const randevuForm = document.getElementById('randevuForm');
+
+    async function saatleriGetir() {
+        const hekimId = hekimSelect.value;
+        const hizmetId = hizmetSelect.value;
+        const tarih = tarihInput.value;
+
+        if (!hekimId || !hizmetId || !tarih) {
+            saatSelect.innerHTML = '<option value="">Önce hekim, hizmet ve tarih seçiniz...</option>';
+            saatBilgi.innerText = '';
+            return;
+        }
+
+        saatLoading.style.display = 'inline-block';
+        saatBilgi.innerText = 'Uygun saatler aranıyor...';
+        saatSelect.innerHTML = '<option value="">Yükleniyor...</option>';
+
+        try {
+            const url = `/Randevu/MusaitSaatler?hekimId=${hekimId}&hizmetId=${hizmetId}&tarih=${tarih}`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Hata');
+            const saatler = await res.json();
+
+            saatSelect.innerHTML = '';
+            if (saatler.length === 0) {
+                saatSelect.innerHTML = '<option value="">Bu tarihte müsait saat bulunamadı</option>';
+                saatBilgi.innerText = 'Hekim bu tarihte çalışmıyor veya tüm saatler dolu.';
+            } else {
+                saatSelect.innerHTML = '<option value="">Saat seçiniz...</option>';
+                saatler.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s;
+                    opt.innerText = s;
+                    saatSelect.appendChild(opt);
+                });
+                saatBilgi.innerText = `${saatler.length} uygun randevu saati bulundu.`;
+            }
+        } catch (e) {
+            saatSelect.innerHTML = '<option value="">Saatler yüklenirken hata oluştu</option>';
+            saatBilgi.innerText = 'Hata oluştu, lütfen tekrar deneyiniz.';
+        } finally {
+            saatLoading.style.display = 'none';
+        }
+    }
+
+    hekimSelect.addEventListener('change', saatleriGetir);
+    hizmetSelect.addEventListener('change', saatleriGetir);
+    tarihInput.addEventListener('change', saatleriGetir);
+
+    // Form submit esnasında tarih ve saati ISO formatında hidden input'a yaz
+    randevuForm.addEventListener('submit', function (e) {
+        const tarih = tarihInput.value;
+        const saat = saatSelect.value;
+        if (!saat) {
+            e.preventDefault();
+            alert('Lütfen uygun bir randevu saati seçiniz!');
+            return;
+        }
+        randevuTarihiHidden.value = `${tarih}T${saat}:00`;
+    });
+
+    // Sayfa açıldığında değerler varsa saatleri getir
+    if (hekimSelect.value && hizmetSelect.value && tarihInput.value) {
+        saatleriGetir();
+    }
+</script>
+}

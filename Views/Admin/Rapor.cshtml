@@ -1,0 +1,68 @@
+@model List<VetClinic.DTOs.HizmetRaporDto>
+@{
+    ViewData["Title"] = "Hizmet ve Ciro Raporu";
+    decimal genelToplam = Model.Sum(x => x.ToplamCiro);
+    int toplamRandevuSayisi = Model.Sum(x => x.RandevuSayisi);
+}
+
+<div class="page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1 class="mb-1">Hizmet ve Ciro Raporu</h1>
+            <p class="mb-0">Tamamlanan ve onaylanan randevulardan elde edilen gelir analizi.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Panele Dön
+        </a>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-pie-chart text-primary me-2"></i>Hizmet Bazında Gelir Dağılımı</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Hizmet Adı</th>
+                            <th class="text-center">Randevu Adedi</th>
+                            <th class="text-end">Toplam Gelir (₺)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">
+                                    Henüz raporlanacak tamamlanmış/onaylanmış randevu bulunmamaktadır.
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">@item.HizmetAd</td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary-subtle text-dark fs-6">@item.RandevuSayisi</span>
+                                </td>
+                                <td class="text-end fw-bold text-primary fs-5">
+                                    ₺@item.ToplamCiro.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td>GENEL TOPLAM</td>
+                            <td class="text-center">@toplamRandevuSayisi Randevu</td>
+                            <td class="text-end text-success fs-4">₺@genelToplam.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

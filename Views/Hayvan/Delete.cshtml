@@ -1,0 +1,44 @@
+@model VetClinic.Models.Hayvan
+@{
+    ViewData["Title"] = $"{Model.Isim} - Sil";
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1 class="mb-1">Evcil Hayvanı Sil</h1>
+        <p class="mb-0">Bu işlem geri alınamaz.</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-body p-4 text-center">
+                    <div class="display-5 text-danger mb-3"><i class="bi bi-exclamation-triangle"></i></div>
+                    <h4 class="card-title fw-bold">@Model.Isim adlı hayvanı silmek istediğinize emin misiniz?</h4>
+                    <p class="text-muted">
+                        Bu hayvan silindiğinde bağlı tüm randevular, aşı kayıtları ve muayene notları da kalıcı olarak silinecektir.
+                    </p>
+
+                    <div class="p-3 bg-light rounded text-start mb-4">
+                        <div><strong>Tür:</strong> @Model.Tur</div>
+                        <div><strong>Irk:</strong> @(Model.Irk ?? "-")</div>
+                        <div><strong>Cinsiyet:</strong> @(Model.Cinsiyet ?? "-")</div>
+                    </div>
+
+                    <form asp-action="Delete" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <div class="d-flex justify-content-center gap-3">
+                            <a asp-action="Index" class="btn btn-secondary px-4">Vazgeç</a>
+                            <button type="submit" class="btn btn-danger px-4">
+                                <i class="bi bi-trash me-1"></i>Evet, Sil
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

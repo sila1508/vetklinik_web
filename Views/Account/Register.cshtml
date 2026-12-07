@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Kayıt Ol";
+    Layout = "_Layout";
+}
+
+<section class="auth-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-7 col-lg-5">
+                <div class="mb-4 text-center">
+                    <h1 class="h3 fw-bold mb-1">Yeni Üyelik Oluştur</h1>
+                    <p class="text-muted small mb-0">Evcil hayvanlarınız için randevu ve aşı takibine başlayın</p>
+                </div>
+
+                <div class="card auth-card">
+                    <div class="card-body p-4">
+                        <form asp-action="Register" method="post">
+                            @Html.AntiForgeryToken()
+                            <div asp-validation-summary="All" class="alert alert-danger py-2 small mb-3" style="@(ViewData.ModelState.IsValid ? "display:none;" : "")"></div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Ad Soyad *</label>
+                                <input type="text" name="AdSoyad" class="form-control" placeholder="Adınız Soyadınız" required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">E-posta *</label>
+                                <input type="email" name="Email" class="form-control" placeholder="ornek@email.com" required />
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="form-label">Şifre *</label>
+                                    <input type="password" name="Password" class="form-control" placeholder="En az 6 karakter" required />
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label">Şifre Tekrar *</label>
+                                    <input type="password" name="ConfirmPassword" class="form-control" placeholder="Şifreyi tekrar girin" required />
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label">Adres</label>
+                                <input type="text" name="Adres" class="form-control" placeholder="Mahalle, ilçe, şehir" />
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-2">
+                                Kayıt Ol
+                            </button>
+                        </form>
+
+                        <hr class="my-3">
+                        <div class="text-center small text-muted">
+                            Zaten hesabınız var mı?
+                            <a asp-action="Login" class="fw-semibold">Giriş Yapın</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

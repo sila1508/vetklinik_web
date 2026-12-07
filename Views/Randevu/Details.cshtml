@@ -1,0 +1,156 @@
+@model VetClinic.Models.Randevu
+@{
+    ViewData["Title"] = $"Randevu Detayı #{Model.Id}";
+}
+
+<div class="page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1 class="mb-1">Randevu Detayı #@Model.Id</h1>
+            <p class="mb-0">@Model.RandevuTarihi.ToString("dd MMMM yyyy HH:mm")</p>
+        </div>
+        <div>
+            <span class="badge fs-6 badge-status status-@Model.Durum.ToString().ToLower()">
+                @Model.Durum
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold"><i class="bi bi-info-circle text-primary me-2"></i>Randevu Bilgileri</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Tarih & Saat:</span>
+                            <span class="fw-bold">@Model.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Süre:</span>
+                            <span>@(Model.Hizmet?.SureDakika ?? 30) dakika</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Alınan Hizmet:</span>
+                            <span class="fw-semibold">@(Model.Hizmet?.Ad ?? "-")</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Veteriner Hekim:</span>
+                            <span>@(Model.Hekim?.AdSoyad ?? "-") (@(Model.Hekim?.UzmanlikAlanlari))</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Hizmet Ücreti:</span>
+                            <span class="text-primary fw-bold fs-5">₺@(Model.Hizmet?.Ucret.ToString("N0") ?? "0")</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Kayıt Tarihi:</span>
+                            <span>@Model.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                        </li>
+                    </ul>
+
+                    @if (!string.IsNullOrEmpty(Model.SahipNotu))
+                    {
+                        <div class="alert alert-light border mt-3 mb-0">
+                            <strong>Hasta / Sahip Notu:</strong><br />
+                            @Model.SahipNotu
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold"><i class="bi bi-heart-pulse text-danger me-2"></i>Hasta & Sahip</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="service-icon-box mb-0"><i class="bi bi-heart-pulse"></i></div>
+                        <div>
+                            <h5 class="mb-0 fw-bold">@(Model.Hayvan?.Isim ?? "-")</h5>
+                            <span class="text-muted small">@(Model.Hayvan?.Tur) • @(Model.Hayvan?.Irk ?? "Irk belirtilmemiş")</span>
+                        </div>
+                    </div>
+                    <hr />
+                    <div>
+                        <div class="text-muted small">Evcil Hayvan Sahibi:</div>
+                        <div class="fw-bold">@(Model.Sahip?.AdSoyad ?? Model.Sahip?.Email)</div>
+                        <div class="small text-muted">@Model.Sahip?.Email</div>
+                        @if (!string.IsNullOrEmpty(Model.Sahip?.PhoneNumber))
+                        {
+                            <div class="small text-muted"><i class="bi bi-telephone me-1"></i>@Model.Sahip.PhoneNumber</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Muayene Notu Bölümü -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0 fw-bold"><i class="bi bi-file-earmark-medical text-success me-2"></i>Muayene & Teşhis Raporu</h5>
+                    @if ((User.IsInRole("Admin") || User.IsInRole("Veteriner")) && Model.Durum != VetClinic.Models.RandevuDurumu.IptalEdildi)
+                    {
+                        <a asp-action="MuayeneNotu" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-pencil me-1"></i>Raporu Düzenle
+                        </a>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (Model.MuayeneNotu == null)
+                    {
+                        <p class="text-muted mb-0 small">Bu randevu için henüz bir muayene raporu veya teşhis girilmemiştir.</p>
+                    }
+                    else
+                    {
+                        <div class="mb-2">
+                            <span class="fw-bold text-dark">Teşhis:</span>
+                            <p class="text-secondary mb-2">@(Model.MuayeneNotu.Teshis ?? "-")</p>
+                        </div>
+                        <div class="mb-2">
+                            <span class="fw-bold text-dark">Uygulanan Tedavi:</span>
+                            <p class="text-secondary mb-2">@(Model.MuayeneNotu.Tedavi ?? "-")</p>
+                        </div>
+                        <div class="mb-2">
+                            <span class="fw-bold text-dark">Reçete / İlaçlar:</span>
+                            <p class="text-secondary mb-2">@(Model.MuayeneNotu.Ilaclar ?? "-")</p>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(Model.MuayeneNotu.Not))
+                        {
+                            <div class="mb-2">
+                                <span class="fw-bold text-dark">Genel Muayene Notları:</span>
+                                <p class="text-secondary mb-2">@Model.MuayeneNotu.Not</p>
+                            </div>
+                        }
+                        @if (Model.MuayeneNotu.KontrolTarihi.HasValue)
+                        {
+                            <div class="alert alert-info py-2 small mb-0">
+                                <i class="bi bi-calendar-event me-1"></i>Kontrol Randevusu Tarihi: <strong>@Model.MuayeneNotu.KontrolTarihi.Value.ToString("dd.MM.yyyy")</strong>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex justify-content-between">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Randevu Listesine Dön
+        </a>
+        @if (Model.Durum == VetClinic.Models.RandevuDurumu.Bekliyor || Model.Durum == VetClinic.Models.RandevuDurumu.Onaylandi)
+        {
+            <form asp-action="Iptal" method="post" onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="bi bi-x-circle me-1"></i>Randevuyu İptal Et
+                </button>
+            </form>
+        }
+    </div>
+</div>

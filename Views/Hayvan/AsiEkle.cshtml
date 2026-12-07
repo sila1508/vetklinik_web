@@ -1,0 +1,59 @@
+@model VetClinic.ViewModels.AsiKaydiVM
+@{
+    var hayvan = ViewBag.Hayvan as VetClinic.Models.Hayvan;
+    ViewData["Title"] = $"Aşı Kaydı Ekle - {hayvan?.Isim}";
+}
+
+<div class="page-header">
+    <div class="container">
+        <h1 class="mb-1">Yeni Aşı Kaydı Ekle</h1>
+        <p class="mb-0">@(hayvan?.Isim) için uygulanan veya planlanan aşı bilgilerini giriniz.</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <form asp-action="AsiEkle" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="HayvanId" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="AsiAdi" class="form-label">Aşı Adı *</label>
+                            <input asp-for="AsiAdi" class="form-control" placeholder="Örn: Kuduz, Karma-1, Karma-2, Lösemi, İç-Dış Parazit" required />
+                            <span asp-validation-for="AsiAdi" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="YapilanTarih" class="form-label">Uygulanma Tarihi *</label>
+                                <input asp-for="YapilanTarih" type="date" class="form-control" required />
+                                <span asp-validation-for="YapilanTarih" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="SonrakiDozTarihi" class="form-label">Sonraki Doz Tarihi</label>
+                                <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+                                <span asp-validation-for="SonrakiDozTarihi" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Notlar" class="form-label">Aşı Notu / Seri No / Veteriner Notu</label>
+                            <textarea asp-for="Notlar" class="form-control" rows="3" placeholder="Aşı serisi, uygulayan hekim veya gözlemler..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                            <a asp-action="Details" asp-route-id="@Model.HayvanId" class="btn btn-outline-secondary">İptal</a>
+                            <button type="submit" class="btn btn-success px-4">
+                                <i class="bi bi-save me-1"></i>Aşıyı Kaydet
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

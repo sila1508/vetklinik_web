@@ -1,0 +1,187 @@
+@model List<VetClinic.Models.Klinik>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    Layout = "_Layout";
+    var ilkKlinik = Model.FirstOrDefault();
+}
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <div class="hero-eyebrow">
+                    <i class="bi bi-hospital"></i>
+                    <span>Veteriner Sağlık ve Bakım Merkezi</span>
+                </div>
+                <h1 class="hero-title">
+                    Evcil dostlarınız için güvenilir veteriner bakımı
+                </h1>
+                <p class="hero-subtitle">
+                    Kliniklerimizden kolayca randevu alın, evcil hayvanlarınızın aşı takvimini ve geçmiş muayene kayıtlarını düzenli olarak takip edin.
+                </p>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-controller="Randevu" asp-action="Create" class="btn btn-primary px-4 py-2">
+                            <i class="bi bi-calendar-plus me-2"></i>Randevu Al
+                        </a>
+                        <a asp-controller="Hayvan" asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                            Hayvanlarım
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-primary px-4 py-2">
+                            <i class="bi bi-person-plus me-2"></i>Kayıt Ol
+                        </a>
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary px-4 py-2">
+                            Giriş Yap
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                @if (ilkKlinik != null)
+                {
+                    <div class="clinic-summary-box">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <span class="fw-bold">@ilkKlinik.Ad</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Açık</span>
+                        </div>
+                        <div class="clinic-summary-row">
+                            <div class="clinic-summary-icon"><i class="bi bi-geo-alt"></i></div>
+                            <div>
+                                <div class="small text-muted">Adres</div>
+                                <div class="small fw-medium">@ilkKlinik.Adres</div>
+                            </div>
+                        </div>
+                        <div class="clinic-summary-row">
+                            <div class="clinic-summary-icon"><i class="bi bi-clock"></i></div>
+                            <div>
+                                <div class="small text-muted">Çalışma Saatleri</div>
+                                <div class="small fw-medium">Hafta içi @ilkKlinik.AcilisSaati.ToString("HH:mm") – @ilkKlinik.KapanisSaati.ToString("HH:mm")</div>
+                            </div>
+                        </div>
+                        @if (ilkKlinik.Telefon != null)
+                        {
+                            <div class="clinic-summary-row">
+                                <div class="clinic-summary-icon"><i class="bi bi-telephone"></i></div>
+                                <div>
+                                    <div class="small text-muted">İletişim</div>
+                                    <div class="small fw-medium">@ilkKlinik.Telefon</div>
+                                </div>
+                            </div>
+                        }
+                        <div class="clinic-summary-row">
+                            <div class="clinic-summary-icon"><i class="bi bi-people"></i></div>
+                            <div>
+                                <div class="small text-muted">Kadromuz</div>
+                                <div class="small fw-medium">@(Model.Sum(k => k.Hekimler.Count)) Uzman Hekim · @(Model.Sum(k => k.Hizmetler.Count)) Hizmet</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Klinikler ve Hizmetler -->
+@foreach (var klinik in Model)
+{
+    <section class="py-5">
+        <div class="container">
+            <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+                <div>
+                    <h2 class="h3 fw-bold mb-1">@klinik.Ad</h2>
+                    <p class="text-muted small mb-0">
+                        <i class="bi bi-geo-alt me-1"></i>@klinik.Adres
+                        @if (klinik.Telefon != null)
+                        {
+                            <span class="ms-3"><i class="bi bi-telephone me-1"></i>@klinik.Telefon</span>
+                        }
+                        <span class="ms-3"><i class="bi bi-clock me-1"></i>@klinik.AcilisSaati.ToString("HH:mm") – @klinik.KapanisSaati.ToString("HH:mm")</span>
+                    </p>
+                </div>
+                <a asp-controller="Home" asp-action="Hekimler" class="btn btn-outline-primary btn-sm">
+                    Hekimleri İncele
+                </a>
+            </div>
+
+            @if (klinik.Hizmetler.Any())
+            {
+                <div class="row g-3">
+                    @foreach (var hizmet in klinik.Hizmetler.Where(h => h.Aktif))
+                    {
+                        var iconClass = hizmet.Ad.ToLower() switch
+                        {
+                            var s when s.Contains("muayene") => "bi-heart-pulse",
+                            var s when s.Contains("aşı") => "bi-shield-plus",
+                            var s when s.Contains("kısır") => "bi-bandaid",
+                            var s when s.Contains("diş") => "bi-sparkles",
+                            var s when s.Contains("tıraş") => "bi-scissors",
+                            var s when s.Contains("tahlil") => "bi-droplet",
+                            _ => "bi-clipboard2-pulse"
+                        };
+                        <div class="col-md-6 col-lg-4">
+                            <div class="service-card">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="service-icon-box">
+                                        <i class="bi @iconClass"></i>
+                                    </div>
+                                    <span class="service-duration"><i class="bi bi-clock me-1"></i>@hizmet.SureDakika dk</span>
+                                </div>
+                                <h6 class="fw-bold mb-1">@hizmet.Ad</h6>
+                                <p class="text-muted small mb-3 flex-grow-1">
+                                    @(hizmet.Aciklama ?? "Klinik hekimlerimiz tarafından randevu ile uygulanmaktadır.")
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                    <span class="service-price">₺@hizmet.Ucret.ToString("N0")</span>
+                                    @if (User.Identity?.IsAuthenticated == true)
+                                    {
+                                        <a asp-controller="Randevu" asp-action="Create" class="small fw-semibold">Randevu al <i class="bi bi-arrow-right"></i></a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<!-- Süreç Nasıl İşler -->
+<section class="py-5 bg-white border-top">
+    <div class="container">
+        <div class="mb-4">
+            <h2 class="h4 fw-bold mb-1">Nasıl Çalışır?</h2>
+            <p class="text-muted small mb-0">Üç adımda evcil hayvanınızın bakımını planlayın.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="p-3 border rounded h-100" style="background-color: var(--bg-page);">
+                    <div class="text-primary fw-bold small mb-2">01 · PROFİL OLUŞTURMA</div>
+                    <h6 class="fw-bold">Evcil Hayvanınızı Ekleyin</h6>
+                    <p class="text-muted small mb-0">Tür, ırk, yaş ve geçmiş notları sisteme kaydederek kişisel sağlık dosyası oluşturun.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 border rounded h-100" style="background-color: var(--bg-page);">
+                    <div class="text-primary fw-bold small mb-2">02 · RANDEVU PLANLAMA</div>
+                    <h6 class="fw-bold">Uygun Hekim ve Saati Seçin</h6>
+                    <p class="text-muted small mb-0">Hekimlerimizin çalışma programına göre yalnızca müsait saatleri görerek çakışmasız randevu alın.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 border rounded h-100" style="background-color: var(--bg-page);">
+                    <div class="text-primary fw-bold small mb-2">03 · TAKİP VE AŞILAR</div>
+                    <h6 class="fw-bold">Aşı ve Muayene Kayıtları</h6>
+                    <p class="text-muted small mb-0">Yapılan aşıları, yaklaşan doz tarihlerini ve hekim muayene notlarını tek yerden takip edin.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

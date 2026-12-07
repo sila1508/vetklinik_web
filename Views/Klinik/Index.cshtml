@@ -1,0 +1,63 @@
+@model List<VetClinic.Models.Klinik>
+@{
+    ViewData["Title"] = "Klinik Yönetimi";
+}
+
+<div class="page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1 class="mb-1">Klinik Yönetimi</h1>
+            <p class="mb-0">Şube ve klinik bilgileri.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Klinik Ekle
+        </a>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Klinik Adı</th>
+                            <th>Adres</th>
+                            <th>Telefon</th>
+                            <th>Çalışma Saatleri</th>
+                            <th>Durum</th>
+                            <th class="text-end">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold">@k.Ad</td>
+                                <td>@k.Adres</td>
+                                <td>@(k.Telefon ?? "-")</td>
+                                <td>@k.AcilisSaati.ToString("HH:mm") - @k.KapanisSaati.ToString("HH:mm")</td>
+                                <td>
+                                    @if (k.Aktif)
+                                    {
+                                        <span class="badge bg-success">Aktif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Pasif</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="Details" asp-route-id="@k.Id" class="btn btn-sm btn-outline-info me-1"><i class="bi bi-eye"></i></a>
+                                    <a asp-action="Edit" asp-route-id="@k.Id" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></a>
+                                    <a asp-action="Delete" asp-route-id="@k.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

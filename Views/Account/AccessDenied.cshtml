@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "Erişim Reddedildi";
+}
+
+<div class="container py-5 text-center">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-warning p-4">
+                <div class="display-4 text-warning mb-3"><i class="bi bi-shield-exclamation"></i></div>
+                <h2 class="fw-bold">Yetkisiz Erişim</h2>
+                <p class="text-muted">Bu sayfayı veya işlemi gerçekleştirmek için gerekli yetkiye sahip değilsiniz.</p>
+                <div class="mt-4">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary px-4">
+                        <i class="bi bi-house me-1"></i>Ana Sayfaya Dön
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

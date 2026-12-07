@@ -1,0 +1,126 @@
+@model List<VetClinic.Models.Randevu>
+@{
+    ViewData["Title"] = "Randevularım";
+}
+
+<div class="page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1 class="mb-1">@(User.IsInRole("Veteriner") ? "Veteriner Randevuları" : User.IsInRole("Admin") ? "Tüm Randevular" : "Randevularım")</h1>
+            <p class="mb-0">@(User.IsInRole("Veteriner") || User.IsInRole("Admin") ? "Randevuları onaylayabilir, reddedebilir ve muayene notu girebilirsiniz." : "Tüm geçmiş ve gelecek randevularınızı takip edin.")</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-calendar-plus me-1"></i>Yeni Randevu Al
+        </a>
+    </div>
+</div>
+
+<div class="container mb-5">
+    @if (!Model.Any())
+    {
+        <div class="card text-center py-5">
+            <div class="card-body">
+                <div class="display-5 text-muted mb-3"><i class="bi bi-calendar3"></i></div>
+                <h4>Kayıtlı randevunuz bulunmamaktadır.</h4>
+                <p class="text-muted">Evcil hayvanınızın muayene veya aşı zamanı geldiyse hemen randevu oluşturabilirsiniz.</p>
+                <a asp-action="Create" class="btn btn-primary mt-2">
+                    <i class="bi bi-calendar-plus me-1"></i>Randevu Oluştur
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tarih & Saat</th>
+                                <th>Hasta</th>
+                                <th>Hizmet</th>
+                                <th>Hekim</th>
+                                <th>Ücret</th>
+                                <th>Durum</th>
+                                <th class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">@r.RandevuTarihi.ToString("dd.MM.yyyy")</div>
+                                        <div class="small text-muted">@r.RandevuTarihi.ToString("HH:mm") (@(r.Hizmet?.SureDakika ?? 30) dk)</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-medium">@(r.Hayvan?.Isim ?? "-")</div>
+                                        <div class="small text-muted">@(r.Hayvan?.Tur ?? "")</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark">@(r.Hizmet?.Ad ?? "-")</span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-medium">@(r.Hekim?.AdSoyad ?? "-")</div>
+                                        <div class="small text-muted">@(r.Hekim?.UzmanlikAlanlari ?? "")</div>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-primary">₺@(r.Hizmet?.Ucret.ToString("N0") ?? "0")</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-status status-@r.Durum.ToString().ToLower()">
+                                            @r.Durum
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                            <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-outline-primary btn-sm" title="Detay">
+                                                <i class="bi bi-eye"></i> Detay
+                                            </a>
+
+                                            @if ((User.IsInRole("Admin") || User.IsInRole("Veteriner")) && r.Durum == VetClinic.Models.RandevuDurumu.Bekliyor)
+                                            {
+                                                <form asp-action="Onayla" method="post" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@r.Id" />
+                                                    <button type="submit" class="btn btn-success btn-sm" title="Onayla">
+                                                        <i class="bi bi-check-lg"></i> Onayla
+                                                    </button>
+                                                </form>
+                                                <form asp-action="Reddet" method="post" onsubmit="return confirm('Randevuyu reddetmek istediğinize emin misiniz?');" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@r.Id" />
+                                                    <button type="submit" class="btn btn-danger btn-sm" title="Reddet">
+                                                        <i class="bi bi-x-lg"></i> Reddet
+                                                    </button>
+                                                </form>
+                                            }
+                                            else if (r.Durum == VetClinic.Models.RandevuDurumu.Bekliyor || r.Durum == VetClinic.Models.RandevuDurumu.Onaylandi)
+                                            {
+                                                <form asp-action="Iptal" method="post" onsubmit="return confirm('Randevuyu iptal etmek istediğinize emin misiniz?');" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@r.Id" />
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="İptal Et">
+                                                        <i class="bi bi-x-circle"></i> İptal
+                                                    </button>
+                                                </form>
+                                            }
+
+                                            @if ((User.IsInRole("Admin") || User.IsInRole("Veteriner")) && r.Durum != VetClinic.Models.RandevuDurumu.IptalEdildi && r.Durum != VetClinic.Models.RandevuDurumu.Reddedildi)
+                                            {
+                                                <a asp-action="MuayeneNotu" asp-route-id="@r.Id" class="btn btn-outline-success btn-sm" title="Muayene Notu">
+                                                    <i class="bi bi-clipboard2-pulse"></i> Not
+                                                </a>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>
