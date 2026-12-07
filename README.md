@@ -1,14 +1,14 @@
-Proje Başlığı: PawCare-Veteriner Kliniği Randevu ve Hasta Takip Sİstemi
-Öğrenci Numarası: B241210044
-Ad Soyad: Sıla Yılmaz
-Ders Grubu: 1. Öğretim A Grubu
-Github Bağlantısı: https://github.com/sila1508/vetklinik_web
-
-
-
 # PawCare - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-Bu proje, **ASP.NET Core MVC (.NET 9.0)**, **Entity Framework Core**, **SQLite**, **ASP.NET Core Identity**, **RESTful Web API** ve **Model Context Protocol (MCP)** kullanılarak geliştirilmiş Veteriner Kliniği Randevu ve Hasta Takip Sistemidir.
+Web Programlama dersi için geliştirilmiş Veteriner Kliniği Randevu ve Hasta Takip Sistemi.
+
+- **Proje Başlığı:** PawCare - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
+- **Öğrenci Numarası:** B241210044
+- **Ad Soyad:** Sıla Yılmaz
+- **Ders Grubu:** 1. Öğretim A Grubu
+- **GitHub Bağlantısı:** https://github.com/sila1508/vetklinik_web
+
+Bu proje, **ASP.NET Core MVC (.NET 9.0)**, **Entity Framework Core**, **SQLite**, **ASP.NET Core Identity**, **RESTful Web API** ve **Model Context Protocol (MCP)** kullanılarak geliştirilmiştir.
 
 ---
 
