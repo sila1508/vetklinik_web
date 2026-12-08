@@ -1,79 +1,200 @@
 # PawCare - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-Web Programlama dersi için geliştirilmiş Veteriner Kliniği Randevu ve Hasta Takip Sistemi.
-
 - **Proje Başlığı:** PawCare - Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 - **Öğrenci Numarası:** B241210044
 - **Ad Soyad:** Sıla Yılmaz
 - **Ders Grubu:** 1. Öğretim A Grubu
 - **GitHub Bağlantısı:** https://github.com/sila1508/vetklinik_web
 
-Bu proje, **ASP.NET Core MVC (.NET 9.0)**, **Entity Framework Core**, **SQLite**, **ASP.NET Core Identity**, **RESTful Web API** ve **Model Context Protocol (MCP)** kullanılarak geliştirilmiştir.
+---
+
+## 1. Proje Tanıtımı
+
+**PawCare**, veteriner kliniklerinin randevu planlama, hekim müsaitlik yönetimi, hasta (evcil hayvan) profili ve aşı takibi ile muayene/rapor süreçlerini yönetmek için geliştirilmiş bir web uygulamasıdır[cite: 6, 7].
+
+- **Mimari ve Veri Katmanı:** ASP.NET Core MVC (.NET 9.0), Entity Framework Core (Code First) ve SQLite (`vetclinic.db`) kullanır; `SeedData` ile başlangıç verilerini oluşturur[cite: 6].
+- **Kimlik ve Yetkilendirme:** ASP.NET Core Identity ile `Admin`, `Veteriner` ve `Üye / Hasta Sahibi` rolleri sunar[cite: 6].
+- **Doğrulama ve Arayüz:** ViewModel (`*VM`) kullanımı, `[BuyukHarfleBaslar]` ve `[GelecekTarih]` attribute'leri, `IValidatableObject` kontrolleri, PRG (`TempData`) akışı, `<fiyat>` ve `<durum-rozeti>` Tag Helper'ları, `tr-TR` doğrulama desteği ile Bootstrap 5.3 arayüzü içerir[cite: 6].
+- **Entegrasyonlar:** RESTful Web API uç noktaları ve `/mcp` üzerinden erişilen Model Context Protocol (MCP) sunucusu barındırır[cite: 6, 7].
+
+### Kullanılan Teknolojiler
+- .NET 9.0, C#, ASP.NET Core MVC
+- Entity Framework Core, SQLite, ASP.NET Core Identity
+- Bootstrap 5.3, Bootstrap Icons, jQuery Validation
+- RESTful Web API, `ModelContextProtocol.AspNetCore`[cite: 6]
 
 ---
 
-## Visual Studio ile Çalıştırma
+## 2. Çalıştırma ve Varsayılan Hesaplar
 
-1. Proje klasöründeki `VetClinic.sln` çözüm dosyasını **Visual Studio 2022** ile açın.
-2. Üst menüden `https` veya `http` başlatma profilini seçin.
-3. `F5` tuşuna basarak uygulamayı başlatın.
-4. Uygulama ilk kez çalıştığında `SQLite` veritabanı (`vetclinic.db`) otomatik olarak oluşturulacak ve başlangıç verileri (`SeedData`) yüklenecektir.
-
----
-
-## Varsayılan Giriş Bilgileri
+1. `VetClinic.sln` dosyasını **Visual Studio 2022** ile açın[cite: 6].
+2. Başlatma profilini seçip `F5` ile çalıştırın[cite: 6].
+3. İlk çalıştırmada SQLite veritabanı (`vetclinic.db`) ve başlangıç kayıtları otomatik oluşturulur[cite: 6].
 
 | Rol | E-Posta | Şifre | Yetki Kapsamı |
 |---|---|---|---|
-| **Admin** | `ogrencinumarasi@sakarya.edu.tr` | `sau` | Tüm sisteme tam erişim, onay/red, roller, klinikler, hekimler, raporlar |
-| **Veteriner** | `drkoce@sakarya.edu.tr` | `Vet123!` | Randevu onay/red, hasta muayene notları ve teşhis/tedavi girişi |
-| **Üye / Hasta Sahibi** | `demo@sakarya.edu.tr` | `Demo123!` | Evcil hayvan ekleme, randevu alma, aşı takibi |
+| **Admin** | `ogrencinumarasi@sakarya.edu.tr` | `sau` | Tüm yönetim sayfaları, kullanıcı rolleri, klinik/hekim/hizmet yönetimi, raporlar |
+| **Veteriner** | `drkoce@sakarya.edu.tr` | `Vet123!` | Randevu onay/red, muayene/teşhis/tedavi notları |
+| **Üye / Hasta Sahibi** | `demo@sakarya.edu.tr` | `Demo123!` | Evcil hayvan yönetimi, aşı takibi, randevu oluşturma ve görüntüleme |
 
 ---
 
-## Proje Özellikleri
+## 3. Veritabanı Modeli (ER Diyagramı)
 
-### 1. Mimari ve Doğrulama Yapısı
-- **ViewModels:** Over-posting güvenliği için form işlemlerinde Entity yerine ViewModel (`*VM`) kullanımı.
-- **Özel Doğrulama (Custom Validation):** `[BuyukHarfleBaslar]` ve `[GelecekTarih]` attribute'leri ile alan düzeyinde kontroller.
-- **IValidatableObject:** Çoklu alan mantıksal kuralları (randevu tarihi geçmişte olamaz, kapanış saati açılıştan önce olamaz, sonraki aşı dozu önceki tarihten önce olamaz).
-- **Özel Tag Helper'lar:** `<fiyat deger="..." />` ve `<durum-rozeti durum="..." />`.
-- **tr-TR Kültür Desteği:** `Program.cs` ve `wwwroot/js/dogrulama-tr.js` ile Türkçe sayı/ondalık doğrulaması.
-- **PRG (Post-Redirect-Get):** Form gönderimlerinde çift kayıt önleme ve `TempData` bildirimleri.
+```mermaid
+erDiagram
+    ApplicationUser ||--o{ Hayvan : "sahip olur (SahipId)"
+    ApplicationUser ||--o{ Randevu : "talep eder (SahipId)"
 
-### 2. Evcil Hayvan ve Aşı Takibi
-- Fotoğraflı evcil hayvan profili oluşturma, düzenleme ve silme.
-- Aşı kayıtları (uygulanma tarihi, sonraki doz tarihi, notlar) ve yaklaşan/geciken doz takibi.
+    Klinik ||--o{ Hekim : "bünyesinde barındırır (KlinikId)"
+    Klinik ||--o{ Hizmet : "sunar (KlinikId)"
 
-### 3. Akıllı Randevu ve Muayene Sistemi
-- Hekim çalışma saatleri (`HekimMusaitlik`) ve hizmet süresine göre çakışma kontrolü.
-- AJAX destekli dinamik uygun saat listeleme (`/Randevu/MusaitSaatler`).
-- Admin ve Veteriner rolleri için randevu onaylama/reddetme ve muayene/teşhis raporu girişi.
+    Hekim ||--o{ HekimMusaitlik : "çalışma saatleri (HekimId)"
+    Hekim ||--o{ Randevu : "muayene eder (HekimId)"
 
-### 4. RESTful Web API Uç Noktaları
-- `GET /api/hekimapi` : Aktif hekim listesi.
-- `GET /api/hekimapi/{id}` : Tekil hekim detayı.
-- `GET /api/hekimapi/musait?tarih=yyyy-MM-dd&hizmetId=1` : Belirli tarih ve hizmet için müsait hekimler.
-- `GET /api/randevuapi` : Randevu listesi (Admin/Veteriner).
-- `GET /api/randevuapi/{id}` : Randevu detayı.
-- `POST /api/randevuapi` : Çakışma doğrulamalı randevu oluşturma.
-- `GET /api/randevuapi/rapor` : Hizmet bazlı randevu sayısı ve ciro raporu (Admin).
-- `GET /api/asiapi/{hayvanAdi}` : Evcil hayvanın aşı geçmişi.
-- `GET /api/asiapi/yaklasan` : 30 gün içinde dozu yaklaşan aşılar.
+    Hizmet ||--o{ Randevu : "kapsar (HizmetId)"
 
-### 5. MCP (Model Context Protocol) Sunucusu
-- **Endpoint:** `/mcp`
-- **MCP Araçları:**
-  - `uygun_saatler(hizmetId, tarih)`
-  - `asi_takvimi(hayvanAdi)`
-  - `randevu_olustur(hayvanId, hekimId, hizmetId, tarihSaat, sahipId, not)`
+    Hayvan ||--o{ AsiKaydi : "aşılanır (HayvanId)"
+    Hayvan ||--o{ Randevu : "randevu alır (HayvanId)"
+
+    Randevu ||--o| MuayeneNotu : "sonucunda oluşur (RandevuId)"
+
+    ApplicationUser {
+        string Id PK
+        string UserName
+        string Email
+    }
+
+    Klinik {
+        int Id PK
+        string Ad
+        string Adres
+        string Telefon
+    }
+
+    Hekim {
+        int Id PK
+        int KlinikId FK
+        string AdSoyad
+        string Uzmanlik
+        bool AktifMi
+    }
+
+    HekimMusaitlik {
+        int Id PK
+        int HekimId FK
+        int Gun
+        time BaslangicSaati
+        time BitisSaati
+    }
+
+    Hizmet {
+        int Id PK
+        int KlinikId FK
+        string Ad
+        int SureDakika
+        decimal Ucret
+    }
+
+    Hayvan {
+        int Id PK
+        string SahipId FK
+        string Ad
+        string Tur
+        string Irk
+        date DogumTarihi
+    }
+
+    AsiKaydi {
+        int Id PK
+        int HayvanId FK
+        string AsiAdi
+        date UygulanmaTarihi
+        date SonrakiDozTarihi
+        string Notlar
+    }
+
+    Randevu {
+        int Id PK
+        string SahipId FK
+        int HayvanId FK
+        int HekimId FK
+        int HizmetId FK
+        datetime TarihSaat
+        int Durum
+        string Not
+    }
+
+    MuayeneNotu {
+        int Id PK
+        int RandevuId FK
+        string Teshis
+        string Tedavi
+        string ReceteNotu
+    }
+```
+
+- **`ApplicationUser`:** Kimlik ve rol yönetimi sağlar; kullanıcının sahip olduğu `Hayvan` ve oluşturduğu `Randevu` kayıtlarıyla ilişkilidir[cite: 6].
+- **`Klinik`, `Hekim`, `HekimMusaitlik`, `Hizmet`:** Kliniğe bağlı hekim ve hizmetleri, hekim çalışma saatlerini ve randevu uygunluk/çakışma kurallarını tanımlar[cite: 6].
+- **`Hayvan`, `AsiKaydi`, `Randevu`, `MuayeneNotu`:** Evcil hayvan profillerini, aşı geçmişi ve yaklaşan dozları, randevu kayıtlarını ve muayene sonrası teşhis/tedavi/reçete notlarını tutar[cite: 6].
 
 ---
 
-## Kullanılan Teknolojiler
-- **Platform:** .NET 9.0 (C#)
-- **Mimari:** ASP.NET Core MVC
-- **Veritabanı / ORM:** SQLite & Entity Framework Core (Code First)
-- **Kimlik Doğrulama:** ASP.NET Core Identity
-- **Ön Yüz:** Bootstrap 5.3, Bootstrap Icons
-- **AI Entegrasyonu:** ModelContextProtocol.AspNetCore
+## 4. RESTful Web API Uç Noktaları ve Test Ekran Görüntüleri
+
+| HTTP Metodu | Uç Nokta | Açıklama |
+|---|---|---|
+| `GET` | `/api/hekimapi` | Aktif hekimleri listeler |
+| `GET` | `/api/hekimapi/{id}` | Tekil hekim detayını getirir |
+| `GET` | `/api/hekimapi/musait?tarih=yyyy-MM-dd&hizmetId=1` | Belirli tarih ve hizmet için müsait hekimleri döndürür |
+| `GET` | `/api/randevuapi` | Randevuları listeler |
+| `GET` | `/api/randevuapi/{id}` | Tekil randevu detayını getirir |
+| `POST` | `/api/randevuapi` | Çakışma kontrolü ile randevu oluşturur |
+| `GET` | `/api/randevuapi/rapor` | Hizmet bazlı randevu sayısı ve ciro raporunu döndürür |
+| `GET` | `/api/asiapi/{hayvanAdi}` | Hayvanın aşı geçmişini getirir |
+| `GET` | `/api/asiapi/yaklasan` | Yaklaşan/geciken aşıları listeler |
+
+### REST API Test Ekran Görüntüleri
+
+![REST API İstek ve Cevap Ekran Görüntüsü](screenshots/rest-api-test1.png)
+![REST API İstek ve Cevap Ekran Görüntüsü](screenshots/rest-api-test2.png)
+
+
+
+---
+
+## 5. MCP Sunucusu, Araçlar ve Test Ekran Görüntüleri
+
+Uygulama `/mcp` uç noktasında Streamable HTTP üzerinden MCP araçları sunar[cite: 6, 7]:
+
+| Araç Adı | Parametreler | Açıklama |
+|---|---|---|
+| `uygun_saatler` | `hizmetId`, `tarih` | İlgili hizmet ve tarih için uygun saatleri döndürür |
+| `asi_takvimi` | `hayvanAdi` | Evcil hayvanın aşı geçmişini ve yaklaşan aşılarını getirir |
+| `randevu_olustur` | `hayvanId`, `hekimId`, `hizmetId`, `tarihSaat`, `sahipId`, `not` | Yeni randevu kaydı oluşturur |
+
+### MCP İstemcisi (MCP Inspector) Test Ekran Görüntüsü
+
+![MCP Inspector asi_takvimi Çağrısı](screenshots/mcp-asi-takvimi.png)
+
+
+---
+
+## 6. Uygulama Ekran Görüntüleri
+
+![Ana Sayfa](screenshots/anasayfa.png)
+
+![Giriş/Kayıt Ekranı](screenshots/kayit.png)
+
+![Hizmetler](screenshots/hizmetler.png)
+
+![Evcil Hayvanlar](screenshots/hayvanlar.png)
+
+![Hekimler](screenshots/hekimler.png)
+
+![Randevu Ekranı](screenshots/randevu.png)
+
+![Yönetim ve Rapor Ekranı](screenshots/yonetim-paneli.png)
+
+![Kullanıcılar ve Rol Yönetimi](screenshots/kullanicilar.png)
+
