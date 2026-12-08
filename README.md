@@ -10,32 +10,33 @@
 
 ## 1. Proje Tanıtımı
 
-**PawCare**, veteriner kliniklerinin randevu planlama, hekim müsaitlik yönetimi, hasta (evcil hayvan) profili ve aşı takibi ile muayene/rapor süreçlerini yönetmek için geliştirilmiş bir web uygulamasıdır[cite: 6, 7].
+**PawCare**, veteriner kliniklerinin randevu planlama, hekim çalışma saatleri ve hizmet eşleşmeleri yönetimi, hasta (evcil hayvan) profili, aşı ekleme/düzenleme ve takibi ile muayene/rapor süreçlerini yönetmek için geliştirilmiş bir web uygulamasıdır.
 
-- **Mimari ve Veri Katmanı:** ASP.NET Core MVC (.NET 9.0), Entity Framework Core (Code First) ve SQLite (`vetclinic.db`) kullanır; `SeedData` ile başlangıç verilerini oluşturur[cite: 6].
-- **Kimlik ve Yetkilendirme:** ASP.NET Core Identity ile `Admin`, `Veteriner` ve `Üye / Hasta Sahibi` rolleri sunar[cite: 6].
-- **Doğrulama ve Arayüz:** ViewModel (`*VM`) kullanımı, `[BuyukHarfleBaslar]` ve `[GelecekTarih]` attribute'leri, `IValidatableObject` kontrolleri, PRG (`TempData`) akışı, `<fiyat>` ve `<durum-rozeti>` Tag Helper'ları, `tr-TR` doğrulama desteği ile Bootstrap 5.3 arayüzü içerir[cite: 6].
-- **Entegrasyonlar:** RESTful Web API uç noktaları ve `/mcp` üzerinden erişilen Model Context Protocol (MCP) sunucusu barındırır[cite: 6, 7].
+- **Mimari ve Veri Katmanı:** ASP.NET Core MVC (.NET 9.0), Entity Framework Core (Code First) ve SQLite (`vetclinic.db`) kullanır; `SeedData` ile başlangıç verilerini oluşturur.
+- **Kimlik ve Yetkilendirme:** ASP.NET Core Identity ile `Admin`, `Veteriner` ve `Üye / Hasta Sahibi` rolleri sunar.
+- **Servis ve İş Kuralları Katmanı:** Randevu uygunluk/çakışma ve oluşturma işlemleri `RandevuService`, aşı geçmişi ve yaklaşan aşı sorguları `AsiService`, MCP uç noktası erişim denetimi ise `McpAuthHandler` üzerinden yürütülür.
+- **Doğrulama ve Arayüz:** ViewModel (`*VM`) kullanımı, `[BuyukHarfleBaslar]` ve `[GelecekTarih]` attribute'leri, `IValidatableObject` kontrolleri, PRG (`TempData`) akışı, `<fiyat>` ve `<durum-rozeti>` Tag Helper'ları, `tr-TR` doğrulama desteği (`dogrulama-tr.js`) ile Bootstrap 5.3 arayüzü içerir.
+- **Entegrasyonlar:** RESTful Web API uç noktaları ve yetkilendirme korumalı `/mcp` üzerinden erişilen Model Context Protocol (MCP) sunucusu barındırır.
 
 ### Kullanılan Teknolojiler
 - .NET 9.0, C#, ASP.NET Core MVC
 - Entity Framework Core, SQLite, ASP.NET Core Identity
 - Bootstrap 5.3, Bootstrap Icons, jQuery Validation
-- RESTful Web API, `ModelContextProtocol.AspNetCore`[cite: 6]
+- RESTful Web API, `ModelContextProtocol.AspNetCore`
 
 ---
 
 ## 2. Çalıştırma ve Varsayılan Hesaplar
 
-1. `VetClinic.sln` dosyasını **Visual Studio 2022** ile açın[cite: 6].
-2. Başlatma profilini seçip `F5` ile çalıştırın[cite: 6].
-3. İlk çalıştırmada SQLite veritabanı (`vetclinic.db`) ve başlangıç kayıtları otomatik oluşturulur[cite: 6].
+1. `VetClinic.sln` dosyasını **Visual Studio 2022** ile açın.
+2. Başlatma profilini seçip `F5` ile çalıştırın.
+3. İlk çalıştırmada SQLite veritabanı (`vetclinic.db`) ve başlangıç kayıtları otomatik oluşturulur.
 
 | Rol | E-Posta | Şifre | Yetki Kapsamı |
 |---|---|---|---|
 | **Admin** | `ogrencinumarasi@sakarya.edu.tr` | `sau` | Tüm yönetim sayfaları, kullanıcı rolleri, klinik/hekim/hizmet yönetimi, raporlar |
 | **Veteriner** | `drkoce@sakarya.edu.tr` | `Vet123!` | Randevu onay/red, muayene/teşhis/tedavi notları |
-| **Üye / Hasta Sahibi** | `demo@sakarya.edu.tr` | `Demo123!` | Evcil hayvan yönetimi, aşı takibi, randevu oluşturma ve görüntüleme |
+| **Üye / Hasta Sahibi** | `demo@sakarya.edu.tr` | `Demo123!` | Evcil hayvan yönetimi, aşı ekleme/düzenleme/takip, randevu oluşturma ve görüntüleme |
 
 ---
 
@@ -48,6 +49,9 @@ erDiagram
 
     Klinik ||--o{ Hekim : "bünyesinde barındırır (KlinikId)"
     Klinik ||--o{ Hizmet : "sunar (KlinikId)"
+
+    Hekim ||--o{ HekimHizmet : "verebildiği hizmetler (HekimId)"
+    Hizmet ||--o{ HekimHizmet : "sunan hekimler (HizmetId)"
 
     Hekim ||--o{ HekimMusaitlik : "çalışma saatleri (HekimId)"
     Hekim ||--o{ Randevu : "muayene eder (HekimId)"
@@ -78,6 +82,11 @@ erDiagram
         string AdSoyad
         string Uzmanlik
         bool AktifMi
+    }
+
+    HekimHizmet {
+        int HekimId PK,FK
+        int HizmetId PK,FK
     }
 
     HekimMusaitlik {
@@ -134,9 +143,9 @@ erDiagram
     }
 ```
 
-- **`ApplicationUser`:** Kimlik ve rol yönetimi sağlar; kullanıcının sahip olduğu `Hayvan` ve oluşturduğu `Randevu` kayıtlarıyla ilişkilidir[cite: 6].
-- **`Klinik`, `Hekim`, `HekimMusaitlik`, `Hizmet`:** Kliniğe bağlı hekim ve hizmetleri, hekim çalışma saatlerini ve randevu uygunluk/çakışma kurallarını tanımlar[cite: 6].
-- **`Hayvan`, `AsiKaydi`, `Randevu`, `MuayeneNotu`:** Evcil hayvan profillerini, aşı geçmişi ve yaklaşan dozları, randevu kayıtlarını ve muayene sonrası teşhis/tedavi/reçete notlarını tutar[cite: 6].
+- **`ApplicationUser`:** Kimlik ve rol yönetimi sağlar; kullanıcının sahip olduğu `Hayvan` ve oluşturduğu `Randevu` kayıtlarıyla ilişkilidir.
+- **`Klinik`, `Hekim`, `HekimHizmet`, `HekimMusaitlik`, `Hizmet`:** Kliniğe bağlı hekim ve hizmetleri, hekim-hizmet eşleşmelerini (`HekimHizmet`), hekim çalışma saatlerini (`HekimMusaitlik`) ve randevu uygunluk/çakışma kurallarını tanımlar.
+- **`Hayvan`, `AsiKaydi`, `Randevu`, `MuayeneNotu`:** Evcil hayvan profillerini, aşı geçmişi/düzenleme ve yaklaşan dozları, randevu kayıtlarını ve muayene sonrası teşhis/tedavi/reçete notlarını tutar.
 
 ---
 
@@ -159,13 +168,11 @@ erDiagram
 ![REST API İstek ve Cevap Ekran Görüntüsü](screenshots/rest-api-test1.png)
 ![REST API İstek ve Cevap Ekran Görüntüsü](screenshots/rest-api-test2.png)
 
-
-
 ---
 
 ## 5. MCP Sunucusu, Araçlar ve Test Ekran Görüntüleri
 
-Uygulama `/mcp` uç noktasında Streamable HTTP üzerinden MCP araçları sunar[cite: 6, 7]:
+Uygulama `/mcp` uç noktasında Streamable HTTP üzerinden MCP araçları sunar ve erişim kontrolü `McpAuthHandler` ile sağlanır:
 
 | Araç Adı | Parametreler | Açıklama |
 |---|---|---|
@@ -176,7 +183,6 @@ Uygulama `/mcp` uç noktasında Streamable HTTP üzerinden MCP araçları sunar[
 ### MCP İstemcisi (MCP Inspector) Test Ekran Görüntüsü
 
 ![MCP Inspector asi_takvimi Çağrısı](screenshots/mcp-asi-takvimi.png)
-
 
 ---
 
