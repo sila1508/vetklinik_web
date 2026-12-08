@@ -40,7 +40,7 @@
                                 </td>
                                 <td>@(h.Klinik?.Ad ?? "-")</td>
                                 <td><i class="bi bi-clock me-1 text-muted"></i>@h.SureDakika dk</td>
-                                <td><span class="fw-bold text-primary fs-5">₺@h.Ucret.ToString("N0")</span></td>
+                                <td><fiyat deger="@h.Ucret" /></td>
                                 <td>
                                     @if (h.Aktif)
                                     {

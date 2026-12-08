@@ -22,25 +22,28 @@
                         <div class="row g-3">
                             <div class="col-md-12">
                                 <label asp-for="Ad" class="form-label">Klinik Adı *</label>
-                                <input asp-for="Ad" class="form-control" required />
+                                <input asp-for="Ad" class="form-control" />
                                 <span asp-validation-for="Ad" class="text-danger small"></span>
                             </div>
                             <div class="col-md-12">
                                 <label asp-for="Adres" class="form-label">Adres *</label>
-                                <input asp-for="Adres" class="form-control" required />
+                                <input asp-for="Adres" class="form-control" />
                                 <span asp-validation-for="Adres" class="text-danger small"></span>
                             </div>
                             <div class="col-md-12">
                                 <label asp-for="Telefon" class="form-label">Telefon</label>
                                 <input asp-for="Telefon" class="form-control" />
+                                <span asp-validation-for="Telefon" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="AcilisSaati" class="form-label">Açılış Saati *</label>
-                                <input asp-for="AcilisSaati" type="time" class="form-control" required />
+                                <input asp-for="AcilisSaati" type="time" class="form-control" />
+                                <span asp-validation-for="AcilisSaati" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="KapanisSaati" class="form-label">Kapanış Saati *</label>
-                                <input asp-for="KapanisSaati" type="time" class="form-control" required />
+                                <input asp-for="KapanisSaati" type="time" class="form-control" />
+                                <span asp-validation-for="KapanisSaati" class="text-danger small"></span>
                             </div>
                             <div class="col-12">
                                 <div class="form-check form-switch mt-2">
@@ -60,3 +63,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

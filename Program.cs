@@ -1,7 +1,9 @@
 using System.Globalization;
-using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetClinic.Data;
 using VetClinic.Mcp;
@@ -28,12 +30,60 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
-// Cookie ayarları
+// MCP Bearer Token Authentication
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpBearerAuthenticationHandler>(
+        McpBearerAuthenticationHandler.SchemeName, _ => { });
+
+// Authorization Policy (Cookie veya MCP Bearer Token)
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpAuth", policy =>
+    {
+        policy.AddAuthenticationSchemes(
+            IdentityConstants.ApplicationScheme,
+            McpBearerAuthenticationHandler.SchemeName);
+        policy.RequireAuthenticatedUser();
+    });
+
+    options.AddPolicy("ApiOrCookie", policy =>
+    {
+        policy.AddAuthenticationSchemes(
+            IdentityConstants.ApplicationScheme,
+            McpBearerAuthenticationHandler.SchemeName);
+        policy.RequireAuthenticatedUser();
+    });
+});
+
+// Cookie ayarları (API ve MCP için 302 yerine 401/403 döndür)
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.Events = new CookieAuthenticationEvents
+    {
+        OnRedirectToLogin = ctx =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            }
+            ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        },
+        OnRedirectToAccessDenied = ctx =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            }
+            ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        }
+    };
 });
 
 // Rol değişikliklerinin anında oturuma yansıması için SecurityStamp doğrulama aralığı
@@ -43,7 +93,9 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 });
 
 // Servisler
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IRandevuService, RandevuService>();
+builder.Services.AddScoped<IAsiService, AsiService>();
 
 // MVC
 builder.Services.AddControllersWithViews();
@@ -86,8 +138,8 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// MCP endpoint
-app.MapMcp("/mcp");
+// MCP endpoint (yetkilendirme ile korumalı)
+app.MapMcp("/mcp").RequireAuthorization("McpAuth");
 
 // API rotaları
 app.MapControllers();

@@ -65,9 +65,7 @@
                                     <div class="small text-muted">@(r.Hekim?.UzmanlikAlanlari)</div>
                                 </td>
                                 <td>
-                                    <span class="badge badge-status status-@r.Durum.ToString().ToLower()">
-                                        @r.Durum
-                                    </span>
+                                    <durum-rozeti durum="@r.Durum" />
                                     @if (!string.IsNullOrEmpty(r.RedNedeni))
                                     {
                                         <div class="small text-danger mt-1">Red: @r.RedNedeni</div>

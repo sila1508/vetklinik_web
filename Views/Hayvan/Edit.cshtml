@@ -24,12 +24,12 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label asp-for="Isim" class="form-label">İsim *</label>
-                                <input asp-for="Isim" class="form-control" required />
+                                <input asp-for="Isim" class="form-control" />
                                 <span asp-validation-for="Isim" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="Tur" class="form-label">Tür *</label>
-                                <select asp-for="Tur" class="form-select" required>
+                                <select asp-for="Tur" class="form-select">
                                     <option value="Kedi">Kedi</option>
                                     <option value="Köpek">Köpek</option>
                                     <option value="Kuş">Kuş</option>
@@ -42,6 +42,7 @@
                             <div class="col-md-6">
                                 <label asp-for="Irk" class="form-label">Irk</label>
                                 <input asp-for="Irk" class="form-control" />
+                                <span asp-validation-for="Irk" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="Cinsiyet" class="form-label">Cinsiyet</label>
@@ -54,10 +55,12 @@
                             <div class="col-md-6">
                                 <label asp-for="DogumTarihi" class="form-label">Doğum Tarihi</label>
                                 <input asp-for="DogumTarihi" type="date" class="form-control" />
+                                <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="Kilo" class="form-label">Kilo (kg)</label>
-                                <input asp-for="Kilo" type="number" step="0.1" class="form-control" />
+                                <input asp-for="Kilo" asp-format="{0:0.##}" type="text" inputmode="decimal" class="form-control" placeholder="Örn: 4,5" />
+                                <span asp-validation-for="Kilo" class="text-danger small"></span>
                             </div>
                             <div class="col-12">
                                 <label class="form-label">Fotoğrafı Değiştir</label>
@@ -68,10 +71,12 @@
                                     </div>
                                 }
                                 <input type="file" name="foto" class="form-control" accept="image/*" />
+                                <span asp-validation-for="FotografYolu" class="text-danger small d-block"></span>
                             </div>
                             <div class="col-12">
                                 <label asp-for="Notlar" class="form-label">Özel Notlar</label>
                                 <textarea asp-for="Notlar" class="form-control" rows="3"></textarea>
+                                <span asp-validation-for="Notlar" class="text-danger small"></span>
                             </div>
                         </div>
 
@@ -87,3 +92,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

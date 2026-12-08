@@ -23,6 +23,10 @@ public class AsiKaydiVM : IValidatableObject
     [Display(Name = "Sonraki Doz Tarihi")]
     public DateTime? SonrakiDozTarihi { get; set; }
 
+    [StringLength(150, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
+    [Display(Name = "Uygulayan Hekim")]
+    public string? UygulayanHekim { get; set; }
+
     [StringLength(300, ErrorMessage = "{0} en fazla {1} karakter olabilir.")]
     [Display(Name = "Aşı Notları")]
     public string? Notlar { get; set; }

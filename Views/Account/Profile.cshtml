@@ -1,4 +1,4 @@
-@model VetClinic.Models.ApplicationUser
+@model VetClinic.Controllers.ProfileViewModel
 @{
     ViewData["Title"] = "Profilim";
 }
@@ -6,12 +6,12 @@
 <div class="page-header">
     <div class="container">
         <h1 class="mb-1">Kullanıcı Profili</h1>
-        <p class="mb-0">Hesap bilgilerinizi ve iletişim detaylarınızı güncelleyin.</p>
+        <p class="mb-0">Hesap bilgilerinizi, iletişim detaylarınızı ve MCP erişim anahtarınızı yönetin.</p>
     </div>
 </div>
 
 <div class="container mb-5">
-    <div class="row justify-content-center">
+    <div class="row justify-content-center g-4">
         <div class="col-lg-6">
             <div class="card shadow-sm border-0">
                 <div class="card-body p-4">
@@ -35,12 +35,11 @@
 
                     <form asp-action="Profile" method="post">
                         @Html.AntiForgeryToken()
-                        <input type="hidden" asp-for="Id" />
-                        <input type="hidden" asp-for="Email" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
 
                         <div class="mb-3">
                             <label asp-for="AdSoyad" class="form-label">Ad Soyad *</label>
-                            <input asp-for="AdSoyad" class="form-control" required />
+                            <input asp-for="AdSoyad" class="form-control" />
                             <span asp-validation-for="AdSoyad" class="text-danger small"></span>
                         </div>
 
@@ -52,11 +51,13 @@
                         <div class="mb-3">
                             <label asp-for="PhoneNumber" class="form-label">Telefon Numarası</label>
                             <input asp-for="PhoneNumber" class="form-control" placeholder="05xx xxx xx xx" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
                         </div>
 
                         <div class="mb-4">
                             <label asp-for="Adres" class="form-label">Adres</label>
                             <textarea asp-for="Adres" class="form-control" rows="3" placeholder="Mahalle, sokak, ilçe, şehir..."></textarea>
+                            <span asp-validation-for="Adres" class="text-danger small"></span>
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100 py-2">
@@ -65,6 +66,34 @@
                     </form>
                 </div>
             </div>
+
+            <div class="card shadow-sm border-0 mt-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold"><i class="bi bi-key text-primary me-2"></i>MCP İstemci Erişim Anahtarı (Bearer Token)</h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">
+                        MCP Inspector, Claude Desktop veya VS Code üzerinden <code>/mcp</code> ucuna bağlanırken HTTP Header olarak
+                        <code>Authorization: Bearer &lt;token&gt;</code> şeklinde kullanabilirsiniz.
+                    </p>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control font-monospace small bg-light" id="mcpTokenInput" value="@Model.McpApiToken" readonly />
+                        <button type="button" class="btn btn-outline-secondary" onclick="navigator.clipboard?.writeText(document.getElementById('mcpTokenInput').value)">
+                            <i class="bi bi-clipboard"></i> Kopyala
+                        </button>
+                    </div>
+                    <form asp-action="McpTokenYenile" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-warning btn-sm">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Token'ı Yenile
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

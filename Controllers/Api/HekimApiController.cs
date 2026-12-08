@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetClinic.Data;
 using VetClinic.DTOs;
-using VetClinic.Models;
+using VetClinic.Services;
 
 namespace VetClinic.Controllers.Api
 {
@@ -11,10 +11,12 @@ namespace VetClinic.Controllers.Api
     public class HekimApiController : ControllerBase
     {
         private readonly ApplicationDbContext _db;
+        private readonly IRandevuService _randevuService;
 
-        public HekimApiController(ApplicationDbContext db)
+        public HekimApiController(ApplicationDbContext db, IRandevuService randevuService)
         {
             _db = db;
+            _randevuService = randevuService;
         }
 
         // GET /api/hekimapi — Tüm aktif hekimler
@@ -23,6 +25,8 @@ namespace VetClinic.Controllers.Api
         {
             var hekimler = await _db.Hekimler
                 .Include(h => h.Klinik)
+                .Include(h => h.HekimHizmetler)
+                    .ThenInclude(hh => hh.Hizmet)
                 .Where(h => h.Aktif)
                 .Select(h => new HekimDto
                 {
@@ -31,7 +35,11 @@ namespace VetClinic.Controllers.Api
                     UzmanlikAlanlari = h.UzmanlikAlanlari,
                     Email = h.Email,
                     KlinikAd = h.Klinik != null ? h.Klinik.Ad : "",
-                    Aktif = h.Aktif
+                    Aktif = h.Aktif,
+                    VerebildigiHizmetler = h.HekimHizmetler
+                        .Where(hh => hh.Hizmet != null)
+                        .Select(hh => hh.Hizmet!.Ad)
+                        .ToList()
                 })
                 .ToListAsync();
 
@@ -39,11 +47,13 @@ namespace VetClinic.Controllers.Api
         }
 
         // GET /api/hekimapi/{id}
-        [HttpGet("{id}")]
+        [HttpGet("{id:int}")]
         public async Task<ActionResult<HekimDto>> GetById(int id)
         {
             var hekim = await _db.Hekimler
                 .Include(h => h.Klinik)
+                .Include(h => h.HekimHizmetler)
+                    .ThenInclude(hh => hh.Hizmet)
                 .Where(h => h.Id == id)
                 .Select(h => new HekimDto
                 {
@@ -52,7 +62,11 @@ namespace VetClinic.Controllers.Api
                     UzmanlikAlanlari = h.UzmanlikAlanlari,
                     Email = h.Email,
                     KlinikAd = h.Klinik != null ? h.Klinik.Ad : "",
-                    Aktif = h.Aktif
+                    Aktif = h.Aktif,
+                    VerebildigiHizmetler = h.HekimHizmetler
+                        .Where(hh => hh.Hizmet != null)
+                        .Select(hh => hh.Hizmet!.Ad)
+                        .ToList()
                 })
                 .FirstOrDefaultAsync();
 
@@ -60,33 +74,21 @@ namespace VetClinic.Controllers.Api
             return Ok(hekim);
         }
 
-        // GET /api/hekimapi/musait?tarih=2026-01-15&hizmetId=1
-        // LINQ ile filtreleme — ödev gereksinimi
+        // GET /api/hekimapi/musait?tarih=2026-12-15&hizmetId=1
+        // Belirli tarih ve hizmet için uygun hekim ve boş saatleri döndürür (çakışma + yetkinlik kontrolü)
         [HttpGet("musait")]
         public async Task<ActionResult<IEnumerable<HekimMusaitlikDto>>> GetMusait(
-            [FromQuery] DateTime tarih,
+            [FromQuery] DateTime? tarih,
             [FromQuery] int hizmetId)
         {
+            if (!tarih.HasValue)
+                return BadRequest(new { message = "Geçerli bir tarih parametresi gereklidir." });
+
             var hizmet = await _db.Hizmetler.FindAsync(hizmetId);
-            if (hizmet == null) return NotFound(new { message = "Hizmet bulunamadı." });
+            if (hizmet == null || !hizmet.Aktif)
+                return NotFound(new { message = "Hizmet bulunamadı." });
 
-            var gun = tarih.DayOfWeek;
-
-            // LINQ ile filtreleme
-            var musaitHekimler = await _db.HekimMusaitlikler
-                .Include(m => m.Hekim)
-                .Where(m => m.Gun == gun && m.Hekim != null && m.Hekim.Aktif)
-                .Where(m => m.BitisSaati >= m.BaslangicSaati.AddMinutes(hizmet.SureDakika))
-                .Select(m => new HekimMusaitlikDto
-                {
-                    HekimId = m.HekimId,
-                    HekimAd = m.Hekim != null ? m.Hekim.AdSoyad : "",
-                    Gun = m.Gun.ToString(),
-                    BaslangicSaati = m.BaslangicSaati.ToString("HH:mm"),
-                    BitisSaati = m.BitisSaati.ToString("HH:mm")
-                })
-                .ToListAsync();
-
+            var musaitHekimler = await _randevuService.MusaitHekimleriGetirAsync(tarih.Value, hizmetId);
             return Ok(musaitHekimler);
         }
     }

@@ -39,6 +39,8 @@ namespace VetClinic.Controllers
             var hekimler = await _db.Hekimler
                 .Include(h => h.Klinik)
                 .Include(h => h.Musaitlikler)
+                .Include(h => h.HekimHizmetler)
+                    .ThenInclude(hh => hh.Hizmet)
                 .Where(h => h.Aktif)
                 .ToListAsync();
             return View(hekimler);

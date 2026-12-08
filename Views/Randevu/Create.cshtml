@@ -6,7 +6,7 @@
 <div class="page-header">
     <div class="container">
         <h1 class="mb-1">Randevu Oluştur</h1>
-        <p class="mb-0">Hekiminizi, hizmetinizi ve size uygun saati seçerek randevu planlayın.</p>
+        <p class="mb-0">Hizmetinizi, o hizmeti veren hekiminizi ve size uygun saati seçerek randevu planlayın.</p>
     </div>
 </div>
 
@@ -23,7 +23,7 @@
                             <!-- Hayvan Seçimi -->
                             <div class="col-md-12">
                                 <label asp-for="HayvanId" class="form-label fw-bold">Evcil Hayvanınız *</label>
-                                <select asp-for="HayvanId" class="form-select" asp-items="ViewBag.Hayvanlar" required>
+                                <select asp-for="HayvanId" class="form-select" asp-items="ViewBag.Hayvanlar">
                                     <option value="">Lütfen hayvanınızı seçiniz...</option>
                                 </select>
                                 <span asp-validation-for="HayvanId" class="text-danger small"></span>
@@ -32,17 +32,17 @@
                             <!-- Hizmet Seçimi -->
                             <div class="col-md-6">
                                 <label asp-for="HizmetId" class="form-label fw-bold">Almak İstediğiniz Hizmet *</label>
-                                <select asp-for="HizmetId" class="form-select" id="hizmetSelect" asp-items="ViewBag.Hizmetler" required>
+                                <select asp-for="HizmetId" class="form-select" id="hizmetSelect" asp-items="ViewBag.Hizmetler">
                                     <option value="">Hizmet seçiniz...</option>
                                 </select>
                                 <span asp-validation-for="HizmetId" class="text-danger small"></span>
                             </div>
 
-                            <!-- Hekim Seçimi -->
+                            <!-- Hekim Seçimi (Hizmete göre dinamik filtrelenir) -->
                             <div class="col-md-6">
                                 <label asp-for="HekimId" class="form-label fw-bold">Hekim Tercihi *</label>
-                                <select asp-for="HekimId" class="form-select" id="hekimSelect" asp-items="ViewBag.Hekimler" required>
-                                    <option value="">Hekim seçiniz...</option>
+                                <select asp-for="HekimId" class="form-select" id="hekimSelect" asp-items="ViewBag.Hekimler">
+                                    <option value="">Önce hizmet seçiniz...</option>
                                 </select>
                                 <span asp-validation-for="HekimId" class="text-danger small"></span>
                             </div>
@@ -50,7 +50,7 @@
                             <!-- Randevu Tarihi -->
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Randevu Tarihi *</label>
-                                <input type="date" id="tarihInput" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                                <input type="date" id="tarihInput" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@(Model.RandevuTarihi?.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))" required />
                             </div>
 
                             <!-- Müsait Saat Seçimi (AJAX ile beslenir) -->
@@ -90,6 +90,7 @@
 </div>
 
 @section Scripts {
+<partial name="_ValidationScriptsPartial" />
 <script>
     const hekimSelect = document.getElementById('hekimSelect');
     const hizmetSelect = document.getElementById('hizmetSelect');
@@ -99,6 +100,45 @@
     const saatBilgi = document.getElementById('saatBilgi');
     const randevuTarihiHidden = document.getElementById('randevuTarihiHidden');
     const randevuForm = document.getElementById('randevuForm');
+
+    async function hekimleriGetir(seciliHekimId) {
+        const hizmetId = hizmetSelect.value;
+        if (!hizmetId) {
+            hekimSelect.innerHTML = '<option value="">Önce hizmet seçiniz...</option>';
+            saatSelect.innerHTML = '<option value="">Önce hekim, hizmet ve tarih seçiniz...</option>';
+            saatBilgi.innerText = '';
+            return;
+        }
+
+        try {
+            const res = await fetch(`/Randevu/HizmeteGoreHekimler?hizmetId=${hizmetId}`);
+            if (!res.ok) throw new Error('Hata');
+            const hekimler = await res.json();
+
+            hekimSelect.innerHTML = '';
+            if (hekimler.length === 0) {
+                hekimSelect.innerHTML = '<option value="">Bu hizmeti veren aktif hekim bulunamadı</option>';
+                saatSelect.innerHTML = '<option value="">Uygun hekim yok</option>';
+                saatBilgi.innerText = '';
+                return;
+            }
+
+            hekimSelect.innerHTML = '<option value="">Hekim seçiniz...</option>';
+            hekimler.forEach(h => {
+                const opt = document.createElement('option');
+                opt.value = h.id;
+                opt.innerText = h.uzmanlik ? `${h.adSoyad} (${h.uzmanlik})` : h.adSoyad;
+                if (seciliHekimId && String(h.id) === String(seciliHekimId)) {
+                    opt.selected = true;
+                }
+                hekimSelect.appendChild(opt);
+            });
+
+            await saatleriGetir();
+        } catch (e) {
+            hekimSelect.innerHTML = '<option value="">Hekimler yüklenemedi</option>';
+        }
+    }
 
     async function saatleriGetir() {
         const hekimId = hekimSelect.value;
@@ -143,11 +183,10 @@
         }
     }
 
+    hizmetSelect.addEventListener('change', () => hekimleriGetir(null));
     hekimSelect.addEventListener('change', saatleriGetir);
-    hizmetSelect.addEventListener('change', saatleriGetir);
     tarihInput.addEventListener('change', saatleriGetir);
 
-    // Form submit esnasında tarih ve saati ISO formatında hidden input'a yaz
     randevuForm.addEventListener('submit', function (e) {
         const tarih = tarihInput.value;
         const saat = saatSelect.value;
@@ -159,9 +198,8 @@
         randevuTarihiHidden.value = `${tarih}T${saat}:00`;
     });
 
-    // Sayfa açıldığında değerler varsa saatleri getir
-    if (hekimSelect.value && hizmetSelect.value && tarihInput.value) {
-        saatleriGetir();
+    if (hizmetSelect.value) {
+        hekimleriGetir('@Model.HekimId');
     }
 </script>
 }

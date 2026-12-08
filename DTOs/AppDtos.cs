@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace VetClinic.DTOs
 {
     public class HekimDto
@@ -8,6 +10,7 @@ namespace VetClinic.DTOs
         public string? Email { get; set; }
         public string KlinikAd { get; set; } = string.Empty;
         public bool Aktif { get; set; }
+        public List<string> VerebildigiHizmetler { get; set; } = new();
     }
 
     public class HekimMusaitlikDto
@@ -17,6 +20,7 @@ namespace VetClinic.DTOs
         public string Gun { get; set; } = string.Empty;
         public string BaslangicSaati { get; set; } = string.Empty;
         public string BitisSaati { get; set; } = string.Empty;
+        public List<string> MusaitSaatler { get; set; } = new();
     }
 
     public class RandevuDto
@@ -33,10 +37,22 @@ namespace VetClinic.DTOs
 
     public class RandevuOlusturDto
     {
+        [Required(ErrorMessage = "HayvanId zorunludur.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir HayvanId giriniz.")]
         public int HayvanId { get; set; }
+
+        [Required(ErrorMessage = "HekimId zorunludur.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir HekimId giriniz.")]
         public int HekimId { get; set; }
+
+        [Required(ErrorMessage = "HizmetId zorunludur.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir HizmetId giriniz.")]
         public int HizmetId { get; set; }
+
+        [Required(ErrorMessage = "RandevuTarihi zorunludur.")]
         public DateTime RandevuTarihi { get; set; }
+
+        [StringLength(500, ErrorMessage = "Not en fazla 500 karakter olabilir.")]
         public string? SahipNotu { get; set; }
     }
 
@@ -48,7 +64,7 @@ namespace VetClinic.DTOs
         public DateTime YapilanTarih { get; set; }
         public DateTime? SonrakiDozTarihi { get; set; }
         public string? UygulayanHekim { get; set; }
-        public bool YaklasiYor { get; set; }  // 30 gün içinde
+        public bool YaklasiYor { get; set; }
     }
 
     public class HizmetRaporDto

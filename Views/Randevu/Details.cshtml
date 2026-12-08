@@ -10,9 +10,7 @@
             <p class="mb-0">@Model.RandevuTarihi.ToString("dd MMMM yyyy HH:mm")</p>
         </div>
         <div>
-            <span class="badge fs-6 badge-status status-@Model.Durum.ToString().ToLower()">
-                @Model.Durum
-            </span>
+            <durum-rozeti durum="@Model.Durum" />
         </div>
     </div>
 </div>
@@ -44,7 +42,7 @@
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Hizmet Ücreti:</span>
-                            <span class="text-primary fw-bold fs-5">₺@(Model.Hizmet?.Ucret.ToString("N0") ?? "0")</span>
+                            <fiyat deger="@(Model.Hizmet?.Ucret ?? 0)" />
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Kayıt Tarihi:</span>
@@ -93,7 +91,7 @@
             <div class="card shadow-sm">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <h5 class="card-title mb-0 fw-bold"><i class="bi bi-file-earmark-medical text-success me-2"></i>Muayene & Teşhis Raporu</h5>
-                    @if ((User.IsInRole("Admin") || User.IsInRole("Veteriner")) && Model.Durum != VetClinic.Models.RandevuDurumu.IptalEdildi)
+                    @if ((User.IsInRole("Admin") || User.IsInRole("Veteriner")) && (Model.Durum == VetClinic.Models.RandevuDurumu.Onaylandi || Model.Durum == VetClinic.Models.RandevuDurumu.Tamamlandi))
                     {
                         <a asp-action="MuayeneNotu" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-success">
                             <i class="bi bi-pencil me-1"></i>Raporu Düzenle

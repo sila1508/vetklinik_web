@@ -12,6 +12,7 @@ namespace VetClinic.Data
         public DbSet<Klinik> Klinikler { get; set; }
         public DbSet<Hizmet> Hizmetler { get; set; }
         public DbSet<Hekim> Hekimler { get; set; }
+        public DbSet<HekimHizmet> HekimHizmetler { get; set; }
         public DbSet<HekimMusaitlik> HekimMusaitlikler { get; set; }
         public DbSet<Hayvan> Hayvanlar { get; set; }
         public DbSet<AsiKaydi> AsiKayitlari { get; set; }
@@ -75,6 +76,22 @@ namespace VetClinic.Data
                 .HasOne(r => r.Hayvan)
                 .WithMany(h => h.Randevular)
                 .HasForeignKey(r => r.HayvanId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Hekim ↔ Hizmet (many-to-many)
+            builder.Entity<HekimHizmet>()
+                .HasKey(hh => new { hh.HekimId, hh.HizmetId });
+
+            builder.Entity<HekimHizmet>()
+                .HasOne(hh => hh.Hekim)
+                .WithMany(h => h.HekimHizmetler)
+                .HasForeignKey(hh => hh.HekimId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<HekimHizmet>()
+                .HasOne(hh => hh.Hizmet)
+                .WithMany(h => h.HekimHizmetler)
+                .HasForeignKey(hh => hh.HizmetId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

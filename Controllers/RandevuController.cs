@@ -1,8 +1,8 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
 using VetClinic.Data;
 using VetClinic.DTOs;
 using VetClinic.Models;
@@ -37,14 +37,19 @@ namespace VetClinic.Controllers
                 .Include(r => r.Sahip)
                 .AsQueryable();
 
-            if (!isAdmin && !isVet)
-                query = query.Where(r => r.SahipId == userId);
+            if (!isAdmin)
+            {
+                if (isVet)
+                    query = query.Where(r => r.Hekim != null && r.Hekim.UserId == userId);
+                else
+                    query = query.Where(r => r.SahipId == userId);
+            }
 
             return View(await query.OrderByDescending(r => r.RandevuTarihi).ToListAsync());
         }
 
         [HttpGet]
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(int? hayvanId = null)
         {
             var userId = GetUserId();
             var hayvanlar = await _db.Hayvanlar.Where(h => h.SahipId == userId).ToListAsync();
@@ -55,10 +60,9 @@ namespace VetClinic.Controllers
                 return RedirectToAction("Create", "Hayvan");
             }
 
-            ViewBag.Hayvanlar = new SelectList(hayvanlar, "Id", "Isim");
-            ViewBag.Hizmetler = new SelectList(await _db.Hizmetler.Where(h => h.Aktif).ToListAsync(), "Id", "Ad");
-            ViewBag.Hekimler = new SelectList(await _db.Hekimler.Where(h => h.Aktif).ToListAsync(), "Id", "AdSoyad");
-            return View(new ViewModels.RandevuOlusturVM());
+            var vm = new ViewModels.RandevuOlusturVM { HayvanId = hayvanId };
+            await DoldurSelectListler(vm);
+            return View(vm);
         }
 
         [HttpPost]
@@ -72,8 +76,9 @@ namespace VetClinic.Controllers
             }
 
             var userId = GetUserId();
+            var isAdmin = User.IsInRole("Admin");
             var hayvan = await _db.Hayvanlar.FindAsync(vm.HayvanId);
-            if (hayvan == null || hayvan.SahipId != userId)
+            if (hayvan == null || (!isAdmin && hayvan.SahipId != userId))
             {
                 ModelState.AddModelError(nameof(vm.HayvanId), "Geçersiz evcil hayvan seçimi.");
                 await DoldurSelectListler(vm);
@@ -89,7 +94,7 @@ namespace VetClinic.Controllers
                 SahipNotu = vm.SahipNotu
             };
 
-            var (basarili, mesaj) = await _randevuService.RandevuOlusturAsync(dto, userId);
+            var (basarili, mesaj) = await _randevuService.RandevuOlusturAsync(dto, userId, isAdmin);
             if (basarili)
             {
                 TempData["Success"] = mesaj;
@@ -112,6 +117,9 @@ namespace VetClinic.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var userId = GetUserId();
+            var isAdmin = User.IsInRole("Admin");
+            var isVet = User.IsInRole("Veteriner");
+
             var randevu = await _db.Randevular
                 .Include(r => r.Hayvan)
                 .Include(r => r.Hekim)
@@ -121,8 +129,12 @@ namespace VetClinic.Controllers
                 .FirstOrDefaultAsync(r => r.Id == id);
 
             if (randevu == null) return NotFound();
-            if (!User.IsInRole("Admin") && !User.IsInRole("Veteriner") && randevu.SahipId != userId)
-                return Forbid();
+
+            var yetkili = isAdmin
+                || randevu.SahipId == userId
+                || (isVet && randevu.Hekim?.UserId == userId);
+
+            if (!yetkili) return Forbid();
 
             return View(randevu);
         }
@@ -152,8 +164,14 @@ namespace VetClinic.Controllers
         [Authorize(Roles = "Admin,Veteriner")]
         public async Task<IActionResult> Onayla(int id)
         {
-            var randevu = await _db.Randevular.FindAsync(id);
+            var userId = GetUserId();
+            var randevu = await _db.Randevular
+                .Include(r => r.Hekim)
+                .FirstOrDefaultAsync(r => r.Id == id);
             if (randevu == null) return NotFound();
+
+            if (!User.IsInRole("Admin") && randevu.Hekim?.UserId != userId)
+                return Forbid();
 
             if (randevu.Durum == RandevuDurumu.Bekliyor)
             {
@@ -168,13 +186,19 @@ namespace VetClinic.Controllers
         [Authorize(Roles = "Admin,Veteriner")]
         public async Task<IActionResult> Reddet(int id, string? nedeni)
         {
-            var randevu = await _db.Randevular.FindAsync(id);
+            var userId = GetUserId();
+            var randevu = await _db.Randevular
+                .Include(r => r.Hekim)
+                .FirstOrDefaultAsync(r => r.Id == id);
             if (randevu == null) return NotFound();
+
+            if (!User.IsInRole("Admin") && randevu.Hekim?.UserId != userId)
+                return Forbid();
 
             if (randevu.Durum == RandevuDurumu.Bekliyor)
             {
                 randevu.Durum = RandevuDurumu.Reddedildi;
-                randevu.RedNedeni = nedeni;
+                randevu.RedNedeni = nedeni?.Trim();
                 await _db.SaveChangesAsync();
                 TempData["Success"] = "Randevu reddedildi.";
             }
@@ -186,12 +210,23 @@ namespace VetClinic.Controllers
         [Authorize(Roles = "Admin,Veteriner")]
         public async Task<IActionResult> MuayeneNotu(int id)
         {
+            var userId = GetUserId();
             var randevu = await _db.Randevular
                 .Include(r => r.Hayvan)
                 .Include(r => r.Hizmet)
+                .Include(r => r.Hekim)
                 .Include(r => r.MuayeneNotu)
                 .FirstOrDefaultAsync(r => r.Id == id);
             if (randevu == null) return NotFound();
+
+            if (!User.IsInRole("Admin") && randevu.Hekim?.UserId != userId)
+                return Forbid();
+
+            if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+            {
+                TempData["Error"] = "Muayene notu yalnızca onaylanmış veya tamamlanmış randevular için girilebilir.";
+                return RedirectToAction(nameof(Details), new { id = randevu.Id });
+            }
 
             var vm = new ViewModels.MuayeneNotuVM
             {
@@ -213,14 +248,27 @@ namespace VetClinic.Controllers
         [Authorize(Roles = "Admin,Veteriner")]
         public async Task<IActionResult> MuayeneNotuKaydet(ViewModels.MuayeneNotuVM vm)
         {
+            var userId = GetUserId();
+            var randevu = await _db.Randevular
+                .Include(r => r.Hayvan)
+                .Include(r => r.Hizmet)
+                .Include(r => r.Hekim)
+                .FirstOrDefaultAsync(r => r.Id == vm.RandevuId);
+            if (randevu == null) return NotFound();
+
+            if (!User.IsInRole("Admin") && randevu.Hekim?.UserId != userId)
+                return Forbid();
+
+            if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+            {
+                TempData["Error"] = "Muayene notu yalnızca onaylanmış veya tamamlanmış randevular için kaydedilebilir.";
+                return RedirectToAction(nameof(Details), new { id = randevu.Id });
+            }
+
             if (!ModelState.IsValid)
             {
-                var randevuBilgi = await _db.Randevular
-                    .Include(r => r.Hayvan)
-                    .Include(r => r.Hizmet)
-                    .FirstOrDefaultAsync(r => r.Id == vm.RandevuId);
-                vm.HayvanIsim = randevuBilgi?.Hayvan?.Isim;
-                vm.HizmetAd = randevuBilgi?.Hizmet?.Ad;
+                vm.HayvanIsim = randevu.Hayvan?.Isim;
+                vm.HizmetAd = randevu.Hizmet?.Ad;
                 return View("MuayeneNotu", vm);
             }
 
@@ -247,13 +295,30 @@ namespace VetClinic.Controllers
                 mevcutNot.KontrolTarihi = vm.KontrolTarihi;
             }
 
-            // Randevu tamamlandı olarak işaretle
-            var randevu = await _db.Randevular.FindAsync(vm.RandevuId);
-            if (randevu != null) randevu.Durum = RandevuDurumu.Tamamlandi;
-
+            randevu.Durum = RandevuDurumu.Tamamlandi;
             await _db.SaveChangesAsync();
             TempData["Success"] = "Muayene notu kaydedildi.";
             return RedirectToAction(nameof(Details), new { id = vm.RandevuId });
+        }
+
+        // AJAX: Seçilen hizmeti verebilen aktif hekimleri getir
+        [HttpGet]
+        public async Task<IActionResult> HizmeteGoreHekimler(int hizmetId)
+        {
+            var hizmet = await _db.Hizmetler.FindAsync(hizmetId);
+            if (hizmet == null || !hizmet.Aktif)
+                return Json(Array.Empty<object>());
+
+            var hekimler = await _db.Hekimler
+                .Include(h => h.HekimHizmetler)
+                .Where(h => h.Aktif
+                         && h.KlinikId == hizmet.KlinikId
+                         && h.HekimHizmetler.Any(hh => hh.HizmetId == hizmetId))
+                .OrderBy(h => h.AdSoyad)
+                .Select(h => new { id = h.Id, adSoyad = h.AdSoyad, uzmanlik = h.UzmanlikAlanlari })
+                .ToListAsync();
+
+            return Json(hekimler);
         }
 
         // AJAX: Müsait saatleri getir

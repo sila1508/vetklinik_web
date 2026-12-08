@@ -1,3 +1,4 @@
+@model VetClinic.Controllers.RegisterViewModel
 @{
     ViewData["Title"] = "Kayıt Ol";
     Layout = "_Layout";
@@ -16,32 +17,37 @@
                     <div class="card-body p-4">
                         <form asp-action="Register" method="post">
                             @Html.AntiForgeryToken()
-                            <div asp-validation-summary="All" class="alert alert-danger py-2 small mb-3" style="@(ViewData.ModelState.IsValid ? "display:none;" : "")"></div>
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3" style="@(ViewData.ModelState.IsValid ? "display:none;" : "")"></div>
 
                             <div class="mb-3">
-                                <label class="form-label">Ad Soyad *</label>
-                                <input type="text" name="AdSoyad" class="form-control" placeholder="Adınız Soyadınız" required />
+                                <label asp-for="AdSoyad" class="form-label">Ad Soyad *</label>
+                                <input asp-for="AdSoyad" class="form-control" placeholder="Adınız Soyadınız" />
+                                <span asp-validation-for="AdSoyad" class="text-danger small"></span>
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label">E-posta *</label>
-                                <input type="email" name="Email" class="form-control" placeholder="ornek@email.com" required />
+                                <label asp-for="Email" class="form-label">E-posta *</label>
+                                <input asp-for="Email" type="email" class="form-control" placeholder="ornek@email.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
                             </div>
 
                             <div class="row g-3 mb-3">
                                 <div class="col-sm-6">
-                                    <label class="form-label">Şifre *</label>
-                                    <input type="password" name="Password" class="form-control" placeholder="En az 6 karakter" required />
+                                    <label asp-for="Password" class="form-label">Şifre *</label>
+                                    <input asp-for="Password" type="password" class="form-control" placeholder="En az 6 karakter" />
+                                    <span asp-validation-for="Password" class="text-danger small"></span>
                                 </div>
                                 <div class="col-sm-6">
-                                    <label class="form-label">Şifre Tekrar *</label>
-                                    <input type="password" name="ConfirmPassword" class="form-control" placeholder="Şifreyi tekrar girin" required />
+                                    <label asp-for="ConfirmPassword" class="form-label">Şifre Tekrar *</label>
+                                    <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="Şifreyi tekrar girin" />
+                                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
                                 </div>
                             </div>
 
                             <div class="mb-4">
-                                <label class="form-label">Adres</label>
-                                <input type="text" name="Adres" class="form-control" placeholder="Mahalle, ilçe, şehir" />
+                                <label asp-for="Adres" class="form-label">Adres</label>
+                                <input asp-for="Adres" class="form-control" placeholder="Mahalle, ilçe, şehir" />
+                                <span asp-validation-for="Adres" class="text-danger small"></span>
                             </div>
 
                             <button type="submit" class="btn btn-primary w-100 py-2">
@@ -60,3 +66,7 @@
         </div>
     </div>
 </section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

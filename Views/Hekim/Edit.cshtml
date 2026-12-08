@@ -1,6 +1,7 @@
 @model VetClinic.ViewModels.HekimVM
 @{
     ViewData["Title"] = $"{Model.AdSoyad} - Düzenle";
+    var tumHizmetler = ViewBag.TumHizmetler as List<VetClinic.Models.Hizmet> ?? new();
 }
 
 <div class="page-header">
@@ -22,26 +23,47 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label asp-for="AdSoyad" class="form-label">Ad Soyad *</label>
-                                <input asp-for="AdSoyad" class="form-control" required />
+                                <input asp-for="AdSoyad" class="form-control" />
                                 <span asp-validation-for="AdSoyad" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="KlinikId" class="form-label">Bağlı Olduğu Klinik *</label>
-                                <select asp-for="KlinikId" class="form-select" asp-items="ViewBag.Klinikler" required></select>
+                                <select asp-for="KlinikId" class="form-select" id="hekimKlinikSelect" asp-items="ViewBag.Klinikler"></select>
                                 <span asp-validation-for="KlinikId" class="text-danger small"></span>
                             </div>
                             <div class="col-12">
-                                <label asp-for="UzmanlikAlanlari" class="form-label">Uzmanlık Alanları</label>
+                                <label asp-for="UzmanlikAlanlari" class="form-label">Uzmanlık Alanları *</label>
                                 <input asp-for="UzmanlikAlanlari" class="form-control" />
                                 <span asp-validation-for="UzmanlikAlanlari" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Verebildiği Hizmetler</label>
+                                <div class="border rounded p-3 bg-light" id="hizmetSecimKutusu">
+                                    <div class="row g-2">
+                                        @foreach (var h in tumHizmetler)
+                                        {
+                                            var secili = Model.SeciliHizmetIds.Contains(h.Id);
+                                            <div class="col-md-6 hizmet-secenek" data-klinik-id="@h.KlinikId">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" name="SeciliHizmetIds" value="@h.Id" id="hizmet-@h.Id" @(secili ? "checked" : "") />
+                                                    <label class="form-check-label" for="hizmet-@h.Id">
+                                                        @h.Ad <span class="text-muted small">(@(h.Klinik?.Ad) · @h.SureDakika dk)</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="Email" class="form-label">E-Posta</label>
                                 <input asp-for="Email" type="email" class="form-control" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="Telefon" class="form-label">Telefon</label>
                                 <input asp-for="Telefon" class="form-control" />
+                                <span asp-validation-for="Telefon" class="text-danger small"></span>
                             </div>
                             <div class="col-12">
                                 <div class="form-check form-switch mt-2">
@@ -61,3 +83,20 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+<script>
+    const klinikSel = document.getElementById('hekimKlinikSelect');
+    function filtreleHizmetler() {
+        const seciliKlinik = klinikSel.value;
+        document.querySelectorAll('.hizmet-secenek').forEach(el => {
+            const goster = !seciliKlinik || el.dataset.klinikId === seciliKlinik;
+            el.style.display = goster ? '' : 'none';
+            if (!goster) el.querySelector('input').checked = false;
+        });
+    }
+    klinikSel?.addEventListener('change', filtreleHizmetler);
+    filtreleHizmetler();
+</script>
+}

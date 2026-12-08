@@ -1,7 +1,7 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
 using VetClinic.Data;
 using VetClinic.DTOs;
 using VetClinic.Models;
@@ -11,6 +11,7 @@ namespace VetClinic.Controllers.Api
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = "ApiOrCookie")]
     public class RandevuApiController : ControllerBase
     {
         private readonly ApplicationDbContext _db;
@@ -22,15 +23,29 @@ namespace VetClinic.Controllers.Api
             _randevuService = randevuService;
         }
 
-        // GET /api/randevuapi — Tüm randevular (Admin/Veteriner)
+        // GET /api/randevuapi — Admin tümünü, Veteriner kendi randevularını, Üye kendi randevularını görür
         [HttpGet]
-        [Authorize(Roles = "Admin,Veteriner")]
         public async Task<ActionResult<IEnumerable<RandevuDto>>> GetAll()
         {
-            var randevular = await _db.Randevular
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var isAdmin = User.IsInRole("Admin");
+            var isVet = User.IsInRole("Veteriner");
+
+            var query = _db.Randevular
                 .Include(r => r.Hayvan)
                 .Include(r => r.Hekim)
                 .Include(r => r.Hizmet)
+                .AsQueryable();
+
+            if (!isAdmin)
+            {
+                if (isVet)
+                    query = query.Where(r => r.Hekim != null && r.Hekim.UserId == userId);
+                else
+                    query = query.Where(r => r.SahipId == userId);
+            }
+
+            var randevular = await query
                 .OrderByDescending(r => r.RandevuTarihi)
                 .Select(r => new RandevuDto
                 {
@@ -49,12 +64,12 @@ namespace VetClinic.Controllers.Api
         }
 
         // GET /api/randevuapi/{id}
-        [HttpGet("{id}")]
-        [Authorize]
+        [HttpGet("{id:int}")]
         public async Task<ActionResult<RandevuDto>> GetById(int id)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var isAdmin = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+            var isAdmin = User.IsInRole("Admin");
+            var isVet = User.IsInRole("Veteriner");
 
             var randevu = await _db.Randevular
                 .Include(r => r.Hayvan)
@@ -63,7 +78,11 @@ namespace VetClinic.Controllers.Api
                 .FirstOrDefaultAsync(r => r.Id == id);
 
             if (randevu == null) return NotFound(new { message = "Randevu bulunamadı." });
-            if (!isAdmin && randevu.SahipId != userId)
+
+            var yetkili = isAdmin
+                || randevu.SahipId == userId
+                || (isVet && randevu.Hekim?.UserId == userId);
+            if (!yetkili)
                 return Forbid();
 
             return Ok(new RandevuDto
@@ -81,7 +100,6 @@ namespace VetClinic.Controllers.Api
 
         // POST /api/randevuapi — Yeni randevu
         [HttpPost]
-        [Authorize]
         public async Task<ActionResult> Create([FromBody] RandevuOlusturDto dto)
         {
             if (!ModelState.IsValid)
@@ -90,13 +108,13 @@ namespace VetClinic.Controllers.Api
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (userId == null) return Unauthorized();
 
-            // Hayvan sahibi kontrolü
+            var isAdmin = User.IsInRole("Admin");
             var hayvan = await _db.Hayvanlar.FindAsync(dto.HayvanId);
             if (hayvan == null) return NotFound(new { message = "Hayvan bulunamadı." });
-            if (!User.IsInRole("Admin") && hayvan.SahipId != userId)
+            if (!isAdmin && hayvan.SahipId != userId)
                 return Forbid();
 
-            var (basarili, mesaj) = await _randevuService.RandevuOlusturAsync(dto, userId);
+            var (basarili, mesaj) = await _randevuService.RandevuOlusturAsync(dto, userId, isAdmin);
             if (!basarili)
                 return BadRequest(new { message = mesaj });
 
@@ -105,7 +123,7 @@ namespace VetClinic.Controllers.Api
 
         // GET /api/randevuapi/rapor — Hizmet türüne göre rapor
         [HttpGet("rapor")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = "ApiOrCookie", Roles = "Admin")]
         public async Task<ActionResult<IEnumerable<HizmetRaporDto>>> GetRapor()
         {
             var gruplar = await _db.Randevular

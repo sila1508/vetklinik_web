@@ -1,78 +1,46 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using VetClinic.Data;
 using VetClinic.DTOs;
-using VetClinic.Models;
+using VetClinic.Services;
 
 namespace VetClinic.Controllers.Api
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Policy = "ApiOrCookie")]
     public class AsiApiController : ControllerBase
     {
-        private readonly ApplicationDbContext _db;
+        private readonly IAsiService _asiService;
 
-        public AsiApiController(ApplicationDbContext db)
+        public AsiApiController(IAsiService asiService)
         {
-            _db = db;
+            _asiService = asiService;
         }
 
-        // GET /api/asiapi/{hayvanAdi} — Aşı geçmişi ve yaklaşan aşılar (LINQ filtre)
+        // GET /api/asiapi/{hayvanAdi} — Aşı geçmişi ve yaklaşan aşılar (yalnızca yetkili kullanıcı verisi)
         [HttpGet("{hayvanAdi}")]
         public async Task<ActionResult<IEnumerable<AsiDto>>> GetByHayvanAdi(string hayvanAdi)
         {
-            var bugun = DateTime.Today;
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var isStaff = User.IsInRole("Admin") || User.IsInRole("Veteriner");
 
-            var kayitlar = await _db.AsiKayitlari
-                .Include(a => a.Hayvan)
-                .Where(a => a.Hayvan != null &&
-                            a.Hayvan.Isim.ToLower() == hayvanAdi.ToLower())
-                .OrderByDescending(a => a.YapilanTarih)
-                .Select(a => new AsiDto
-                {
-                    Id = a.Id,
-                    HayvanIsim = a.Hayvan != null ? a.Hayvan.Isim : "",
-                    AsiAdi = a.AsiAdi,
-                    YapilanTarih = a.YapilanTarih,
-                    SonrakiDozTarihi = a.SonrakiDozTarihi,
-                    UygulayanHekim = a.UygulayanHekim,
-                    YaklasiYor = a.SonrakiDozTarihi.HasValue &&
-                                 a.SonrakiDozTarihi.Value >= bugun &&
-                                 a.SonrakiDozTarihi.Value <= bugun.AddDays(30)
-                })
-                .ToListAsync();
+            var kayitlar = await _asiService.GetByHayvanAdiAsync(hayvanAdi, userId, isStaff);
 
             if (!kayitlar.Any())
-                return NotFound(new { message = $"'{hayvanAdi}' adlı hayvana ait aşı kaydı bulunamadı." });
+                return NotFound(new { message = $"'{hayvanAdi}' adlı hayvana ait erişilebilir aşı kaydı bulunamadı." });
 
             return Ok(kayitlar);
         }
 
-        // GET /api/asiapi/yaklasan — 30 gün içindeki tüm aşılar
+        // GET /api/asiapi/yaklasan — 30 gün içindeki aşılar
         [HttpGet("yaklasan")]
         public async Task<ActionResult<IEnumerable<AsiDto>>> GetYaklasan()
         {
-            var bugun = DateTime.Today;
-            var otuzGunSonra = bugun.AddDays(30);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var isStaff = User.IsInRole("Admin") || User.IsInRole("Veteriner");
 
-            var kayitlar = await _db.AsiKayitlari
-                .Include(a => a.Hayvan)
-                .Where(a => a.SonrakiDozTarihi.HasValue &&
-                            a.SonrakiDozTarihi.Value >= bugun &&
-                            a.SonrakiDozTarihi.Value <= otuzGunSonra)
-                .OrderBy(a => a.SonrakiDozTarihi)
-                .Select(a => new AsiDto
-                {
-                    Id = a.Id,
-                    HayvanIsim = a.Hayvan != null ? a.Hayvan.Isim : "",
-                    AsiAdi = a.AsiAdi,
-                    YapilanTarih = a.YapilanTarih,
-                    SonrakiDozTarihi = a.SonrakiDozTarihi,
-                    UygulayanHekim = a.UygulayanHekim,
-                    YaklasiYor = true
-                })
-                .ToListAsync();
-
+            var kayitlar = await _asiService.GetYaklasanAsilarAsync(userId, isStaff);
             return Ok(kayitlar);
         }
     }

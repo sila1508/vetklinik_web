@@ -1,4 +1,4 @@
-// jQuery Validation Türkçe Sayı ve Ondalık Biçimi (tr-TR)
+// jQuery Validation Türkçe Sayı ve Özel Kurallar (tr-TR)
 // Nokta binlik, virgül ondalık: 120,50 · 1.250,50
 (function ($) {
     if (!$ || !$.validator) return;
@@ -18,4 +18,23 @@
         var n = TR.test(value) ? sayiya(value) : NaN;
         return n >= Number(param[0]) && n <= Number(param[1]);
     };
+
+    $.validator.addMethod('buyukharf', function (value, element) {
+        if (this.optional(element) || !value) return true;
+        var ilk = value.charAt(0);
+        return ilk === ilk.toLocaleUpperCase('tr-TR') && ilk !== ilk.toLocaleLowerCase('tr-TR');
+    });
+
+    $.validator.unobtrusive.adapters.addBool('buyukharf');
+
+    $.validator.addMethod('gelecektarih', function (value, element) {
+        if (this.optional(element) || !value) return true;
+        var girilen = new Date(value);
+        if (isNaN(girilen.getTime())) return false;
+        var bugun = new Date();
+        bugun.setHours(0, 0, 0, 0);
+        return girilen >= bugun;
+    });
+
+    $.validator.unobtrusive.adapters.addBool('gelecektarih');
 })(window.jQuery);

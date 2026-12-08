@@ -54,6 +54,13 @@ namespace VetClinic.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RolDegistir(string userId, string rol)
         {
+            string[] gecerliRoller = { "Admin", "Veteriner", "Uye" };
+            if (!gecerliRoller.Contains(rol))
+            {
+                TempData["Error"] = "Geçersiz rol seçimi.";
+                return RedirectToAction(nameof(Kullanicilar));
+            }
+
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null) return NotFound();
 
@@ -70,6 +77,16 @@ namespace VetClinic.Controllers
                 if (hekim != null)
                 {
                     hekim.UserId = user.Id;
+                    await _db.SaveChangesAsync();
+                }
+            }
+            else if (rol != "Veteriner")
+            {
+                var bagliHekimler = await _db.Hekimler.Where(h => h.UserId == user.Id).ToListAsync();
+                if (bagliHekimler.Any())
+                {
+                    foreach (var h in bagliHekimler)
+                        h.UserId = null;
                     await _db.SaveChangesAsync();
                 }
             }

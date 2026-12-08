@@ -197,4 +197,3 @@ Uygulama `/mcp` uç noktasında Streamable HTTP üzerinden MCP araçları sunar[
 ![Yönetim ve Rapor Ekranı](screenshots/yonetim-paneli.png)
 
 ![Kullanıcılar ve Rol Yönetimi](screenshots/kullanicilar.png)
-

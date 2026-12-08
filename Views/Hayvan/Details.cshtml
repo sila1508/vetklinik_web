@@ -97,7 +97,7 @@
                                         <th>Aşı Adı</th>
                                         <th>Uygulanma Tarihi</th>
                                         <th>Sonraki Doz</th>
-                                        <th>Notlar</th>
+                                        <th>Hekim & Notlar</th>
                                         <th class="text-end">İşlem</th>
                                     </tr>
                                 </thead>
@@ -129,8 +129,17 @@
                                                     <span class="text-muted">-</span>
                                                 }
                                             </td>
-                                            <td class="small text-muted">@(asi.Notlar ?? "-")</td>
+                                            <td class="small text-muted">
+                                                @if (!string.IsNullOrEmpty(asi.UygulayanHekim))
+                                                {
+                                                    <div class="fw-medium text-dark">@asi.UygulayanHekim</div>
+                                                }
+                                                @(asi.Notlar ?? "-")
+                                            </td>
                                             <td class="text-end">
+                                                <a asp-action="AsiDuzenle" asp-route-id="@asi.Id" class="btn btn-outline-primary btn-sm p-1 px-2 me-1" title="Düzenle">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
                                                 <form asp-action="AsiSil" method="post" onsubmit="return confirm('Bu aşı kaydını silmek istediğinize emin misiniz?');" style="display:inline;">
                                                     @Html.AntiForgeryToken()
                                                     <input type="hidden" name="id" value="@asi.Id" />

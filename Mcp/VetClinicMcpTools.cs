@@ -1,9 +1,10 @@
+using System.ComponentModel;
+using System.Security.Claims;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol.Server;
-using System.ComponentModel;
 using VetClinic.Data;
 using VetClinic.DTOs;
-using VetClinic.Models;
 using VetClinic.Services;
 
 namespace VetClinic.Mcp
@@ -13,70 +14,85 @@ namespace VetClinic.Mcp
     {
         private readonly ApplicationDbContext _db;
         private readonly IRandevuService _randevuService;
+        private readonly IAsiService _asiService;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public VetClinicMcpTools(ApplicationDbContext db, IRandevuService randevuService)
+        public VetClinicMcpTools(
+            ApplicationDbContext db,
+            IRandevuService randevuService,
+            IAsiService asiService,
+            IHttpContextAccessor httpContextAccessor)
         {
             _db = db;
             _randevuService = randevuService;
+            _asiService = asiService;
+            _httpContextAccessor = httpContextAccessor;
+        }
+
+        private (string? UserId, bool IsStaff) GetCallerContext()
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user?.Identity?.IsAuthenticated != true)
+                return (null, false);
+
+            var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            var isStaff = user.IsInRole("Admin") || user.IsInRole("Veteriner");
+            return (userId, isStaff);
         }
 
         /// <summary>
         /// Belirtilen hizmet ve tarihe göre müsait hekimleri ve boş saatleri listeler.
         /// </summary>
-        [McpServerTool, Description("Verilen tarih ve hizmet ID'sine göre müsait hekimleri ve boş randevu saatlerini döndürür.")]
+        [McpServerTool, Description("Verilen tarih ve hizmet ID'sine göre o hizmeti verebilen müsait hekimleri ve boş randevu saatlerini döndürür.")]
         public async Task<string> uygun_saatler(
             [Description("Hizmet ID numarası")] int hizmetId,
             [Description("Randevu tarihi (yyyy-MM-dd formatında)")] string tarih)
         {
+            var (userId, _) = GetCallerContext();
+            if (string.IsNullOrEmpty(userId))
+                return "Yetkilendirme hatası: Bu aracı kullanmak için geçerli bir kimlik doğrulaması gerekir.";
+
             if (!DateTime.TryParse(tarih, out var tarihDt))
                 return "Hata: Geçersiz tarih formatı. 'yyyy-MM-dd' kullanın.";
 
             var hizmet = await _db.Hizmetler.FindAsync(hizmetId);
-            if (hizmet == null)
-                return $"Hata: {hizmetId} ID'li hizmet bulunamadı.";
+            if (hizmet == null || !hizmet.Aktif)
+                return $"Hata: {hizmetId} ID'li aktif hizmet bulunamadı.";
 
-            var hekimler = await _db.Hekimler
-                .Include(h => h.Musaitlikler)
-                .Where(h => h.Aktif)
-                .ToListAsync();
+            var uygunHekimler = await _randevuService.MusaitHekimleriGetirAsync(tarihDt, hizmetId);
+            if (!uygunHekimler.Any())
+                return "Bu tarihte seçilen hizmet için müsait hekim/saat bulunamadı.";
 
-            var sonuclar = new List<string>();
-            sonuclar.Add($"📅 {tarihDt:dd.MM.yyyy} tarihi için '{hizmet.Ad}' hizmeti ({hizmet.SureDakika} dk) uygun saatler:\n");
-
-            foreach (var hekim in hekimler)
+            var sonuclar = new List<string>
             {
-                var saatler = await _randevuService.MusaitSaatleriGetirAsync(hekim.Id, hizmetId, tarihDt);
-                if (saatler.Any())
-                {
-                    sonuclar.Add($"👨‍⚕️ {hekim.AdSoyad}: {string.Join(", ", saatler)}");
-                }
-            }
+                $"📅 {tarihDt:dd.MM.yyyy} tarihi için '{hizmet.Ad}' hizmeti ({hizmet.SureDakika} dk) uygun saatler:\n"
+            };
 
-            if (sonuclar.Count == 1)
-                return "Bu tarihte müsait hekim/saat bulunamadı.";
+            foreach (var h in uygunHekimler)
+            {
+                sonuclar.Add($"👨‍⚕️ [HekimId: {h.HekimId}] {h.HekimAd}: {string.Join(", ", h.MusaitSaatler)}");
+            }
 
             return string.Join("\n", sonuclar);
         }
 
         /// <summary>
-        /// Belirtilen hayvanın aşı geçmişini ve yaklaşan aşılarını döndürür.
+        /// Oturum açmış kullanıcının kendi evcil hayvanının aşı geçmişini ve yaklaşan aşılarını döndürür.
         /// </summary>
-        [McpServerTool, Description("Evcil hayvanın adına göre aşı geçmişini ve yaklaşan aşılarını getirir.")]
+        [McpServerTool, Description("Oturum açmış kullanıcının evcil hayvanının adına göre aşı geçmişini ve yaklaşan aşılarını getirir.")]
         public async Task<string> asi_takvimi(
             [Description("Evcil hayvanın adı")] string hayvanAdi)
         {
-            var bugun = DateTime.Today;
+            var (userId, isStaff) = GetCallerContext();
+            if (string.IsNullOrEmpty(userId))
+                return "Yetkilendirme hatası: Bu aracı kullanmak için geçerli bir kimlik doğrulaması gerekir.";
 
-            var kayitlar = await _db.AsiKayitlari
-                .Include(a => a.Hayvan)
-                .Where(a => a.Hayvan != null && a.Hayvan.Isim.ToLower() == hayvanAdi.ToLower())
-                .OrderByDescending(a => a.YapilanTarih)
-                .ToListAsync();
+            var kayitlar = await _asiService.GetByHayvanAdiAsync(hayvanAdi, userId, isStaff);
 
             if (!kayitlar.Any())
-                return $"'{hayvanAdi}' adlı hayvana ait aşı kaydı bulunamadı.";
+                return $"Size ait '{hayvanAdi}' adlı hayvana ait aşı kaydı bulunamadı.";
 
-            var sb = new System.Text.StringBuilder();
+            var sb = new StringBuilder();
             sb.AppendLine($"🐾 {hayvanAdi} - Aşı Takvimi\n");
             sb.AppendLine("📋 Aşı Geçmişi:");
 
@@ -86,15 +102,11 @@ namespace VetClinic.Mcp
                               (k.SonrakiDozTarihi.HasValue ? $" | Sonraki: {k.SonrakiDozTarihi.Value:dd.MM.yyyy}" : ""));
             }
 
-            var yaklasiYor = kayitlar.Where(k =>
-                k.SonrakiDozTarihi.HasValue &&
-                k.SonrakiDozTarihi.Value >= bugun &&
-                k.SonrakiDozTarihi.Value <= bugun.AddDays(30)).ToList();
-
-            if (yaklasiYor.Any())
+            var yaklasiyor = kayitlar.Where(k => k.YaklasiYor).ToList();
+            if (yaklasiyor.Any())
             {
                 sb.AppendLine("\n⚠️ Yaklaşan Aşılar (30 gün içinde):");
-                foreach (var k in yaklasiYor)
+                foreach (var k in yaklasiyor)
                     sb.AppendLine($"  🔔 {k.AsiAdi} — {k.SonrakiDozTarihi!.Value:dd.MM.yyyy}");
             }
             else
@@ -106,24 +118,24 @@ namespace VetClinic.Mcp
         }
 
         /// <summary>
-        /// Yeni randevu oluşturur (Bekliyor durumunda). Veri yazan araç.
+        /// Oturum açmış kullanıcının kendi evcil hayvanı için yeni randevu oluşturur (Bekliyor durumunda).
         /// </summary>
-        [McpServerTool, Description("Belirtilen bilgilere göre 'Bekliyor' durumunda yeni randevu oluşturur. Çakışma varsa nedenini açıklar.")]
+        [McpServerTool, Description("Oturum açmış kullanıcının kendi hayvanı için 'Bekliyor' durumunda yeni randevu oluşturur. Çakışma veya kural ihlali varsa nedenini açıklar.")]
         public async Task<string> randevu_olustur(
             [Description("Hayvan ID numarası")] int hayvanId,
             [Description("Hekim ID numarası")] int hekimId,
             [Description("Hizmet ID numarası")] int hizmetId,
             [Description("Randevu tarihi ve saati (yyyy-MM-dd HH:mm formatında)")] string tarihSaat,
-            [Description("Hayvan sahibinin kullanıcı ID'si")] string sahipId,
             [Description("Ek not (opsiyonel)")] string? not = null)
         {
+            var (userId, isStaff) = GetCallerContext();
+            if (string.IsNullOrEmpty(userId))
+                return "Yetkilendirme hatası: Randevu oluşturmak için geçerli bir kimlik doğrulaması gerekir.";
+
             if (!DateTime.TryParse(tarihSaat, out var tarihDt))
                 return "Hata: Geçersiz tarih/saat formatı. 'yyyy-MM-dd HH:mm' kullanın.";
 
-            var hayvan = await _db.Hayvanlar.FindAsync(hayvanId);
-            if (hayvan == null) return $"Hata: {hayvanId} ID'li hayvan bulunamadı.";
-            if (hayvan.SahipId != sahipId) return "Hata: Bu hayvan belirtilen kullanıcıya ait değil.";
-
+            var isAdmin = _httpContextAccessor.HttpContext?.User.IsInRole("Admin") == true;
             var dto = new RandevuOlusturDto
             {
                 HayvanId = hayvanId,
@@ -133,12 +145,38 @@ namespace VetClinic.Mcp
                 SahipNotu = not
             };
 
-            var (basarili, mesaj) = await _randevuService.RandevuOlusturAsync(dto, sahipId);
+            var (basarili, mesaj) = await _randevuService.RandevuOlusturAsync(dto, userId, isAdmin);
 
             if (basarili)
-                return $"✅ {mesaj}\n📌 Randevu 'Bekliyor' durumunda oluşturuldu. Veteriner onayı bekleniyor.";
-            else
-                return $"❌ Randevu oluşturulamadı: {mesaj}";
+                return $"✅ {mesaj}\n📌 Randevu 'Bekliyor' durumunda oluşturuldu. Veteriner/Admin onayı bekleniyor.";
+
+            return $"❌ Randevu oluşturulamadı: {mesaj}";
+        }
+
+        /// <summary>
+        /// Oturum açmış kullanıcının kendi evcil hayvanlarını listeler.
+        /// </summary>
+        [McpServerTool, Description("Oturum açmış kullanıcının sistemde kayıtlı kendi evcil hayvanlarını ve ID bilgilerini listeler.")]
+        public async Task<string> hayvanlarim()
+        {
+            var (userId, isStaff) = GetCallerContext();
+            if (string.IsNullOrEmpty(userId))
+                return "Yetkilendirme hatası: Bu aracı kullanmak için geçerli bir kimlik doğrulaması gerekir.";
+
+            var query = _db.Hayvanlar.AsQueryable();
+            if (!isStaff)
+                query = query.Where(h => h.SahipId == userId);
+
+            var hayvanlar = await query.OrderBy(h => h.Isim).ToListAsync();
+            if (!hayvanlar.Any())
+                return "Kayıtlı evcil hayvanınız bulunmamaktadır.";
+
+            var sb = new StringBuilder("🐾 Kayıtlı Evcil Hayvanlar:\n");
+            foreach (var h in hayvanlar)
+            {
+                sb.AppendLine($"  • [ID: {h.Id}] {h.Isim} ({h.Tur}{(string.IsNullOrEmpty(h.Irk) ? "" : $" - {h.Irk}")})");
+            }
+            return sb.ToString();
         }
     }
 }

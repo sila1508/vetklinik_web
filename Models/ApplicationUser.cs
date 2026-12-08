@@ -11,6 +11,9 @@ namespace VetClinic.Models
         [MaxLength(200)]
         public string? Adres { get; set; }
 
+        [MaxLength(100)]
+        public string? McpApiToken { get; set; }
+
         public DateTime KayitTarihi { get; set; } = DateTime.Now;
 
         // Navigation

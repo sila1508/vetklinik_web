@@ -23,7 +23,7 @@
                     <thead class="table-light">
                         <tr>
                             <th>Hekim</th>
-                            <th>Uzmanlık Alanları</th>
+                            <th>Uzmanlık & Hizmetler</th>
                             <th>Klinik</th>
                             <th>İletişim</th>
                             <th>Durum</th>
@@ -37,7 +37,18 @@
                                 <td>
                                     <div class="fw-bold">@h.AdSoyad</div>
                                 </td>
-                                <td><span class="badge bg-light text-dark">@(h.UzmanlikAlanlari ?? "-")</span></td>
+                                <td>
+                                    <div class="mb-1"><span class="badge bg-light text-dark">@(h.UzmanlikAlanlari ?? "-")</span></div>
+                                    @if (h.HekimHizmetler != null && h.HekimHizmetler.Any())
+                                    {
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach (var hh in h.HekimHizmetler)
+                                            {
+                                                <span class="badge bg-primary-subtle text-primary small">@hh.Hizmet?.Ad</span>
+                                            }
+                                        </div>
+                                    }
+                                </td>
                                 <td>@(h.Klinik?.Ad ?? "-")</td>
                                 <td>
                                     <div class="small">@(h.Email ?? "-")</div>

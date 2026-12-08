@@ -66,12 +66,10 @@
                                         <div class="small text-muted">@(r.Hekim?.UzmanlikAlanlari ?? "")</div>
                                     </td>
                                     <td>
-                                        <span class="fw-bold text-primary">₺@(r.Hizmet?.Ucret.ToString("N0") ?? "0")</span>
+                                        <fiyat deger="@(r.Hizmet?.Ucret ?? 0)" />
                                     </td>
                                     <td>
-                                        <span class="badge badge-status status-@r.Durum.ToString().ToLower()">
-                                            @r.Durum
-                                        </span>
+                                        <durum-rozeti durum="@r.Durum" />
                                     </td>
                                     <td class="text-end">
                                         <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
@@ -107,7 +105,7 @@
                                                 </form>
                                             }
 
-                                            @if ((User.IsInRole("Admin") || User.IsInRole("Veteriner")) && r.Durum != VetClinic.Models.RandevuDurumu.IptalEdildi && r.Durum != VetClinic.Models.RandevuDurumu.Reddedildi)
+                                            @if ((User.IsInRole("Admin") || User.IsInRole("Veteriner")) && (r.Durum == VetClinic.Models.RandevuDurumu.Onaylandi || r.Durum == VetClinic.Models.RandevuDurumu.Tamamlandi))
                                             {
                                                 <a asp-action="MuayeneNotu" asp-route-id="@r.Id" class="btn btn-outline-success btn-sm" title="Muayene Notu">
                                                     <i class="bi bi-clipboard2-pulse"></i> Not

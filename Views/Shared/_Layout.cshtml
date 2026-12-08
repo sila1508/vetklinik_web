@@ -36,7 +36,9 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Hayvan" asp-action="Index">Hayvanlarım</a>
+                            <a class="nav-link" asp-controller="Hayvan" asp-action="Index">
+                                @(User.IsInRole("Veteriner") ? "Hastalar" : User.IsInRole("Admin") ? "Hayvanlar" : "Hayvanlarım")
+                            </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Randevu" asp-action="Index">

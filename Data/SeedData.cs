@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Identity;
-using VetClinic.Data;
+using Microsoft.EntityFrameworkCore;
 using VetClinic.Models;
 
 namespace VetClinic.Data
@@ -22,59 +22,75 @@ namespace VetClinic.Data
 
             // Admin kullanıcı oluştur
             var adminEmail = "ogrencinumarasi@sakarya.edu.tr";
-            if (await userManager.FindByEmailAsync(adminEmail) == null)
+            var admin = await userManager.FindByEmailAsync(adminEmail);
+            if (admin == null)
             {
-                var admin = new ApplicationUser
+                admin = new ApplicationUser
                 {
                     UserName = adminEmail,
                     Email = adminEmail,
                     AdSoyad = "Admin Kullanıcı",
-                    EmailConfirmed = true
+                    EmailConfirmed = true,
+                    McpApiToken = "pawcare-admin-token-2026"
                 };
                 var result = await userManager.CreateAsync(admin, "sau");
                 if (result.Succeeded)
                     await userManager.AddToRoleAsync(admin, "Admin");
             }
+            else if (string.IsNullOrEmpty(admin.McpApiToken))
+            {
+                admin.McpApiToken = "pawcare-admin-token-2026";
+                await userManager.UpdateAsync(admin);
+            }
 
             // Demo Veteriner kullanıcı
             var vetEmail = "drkoce@sakarya.edu.tr";
-            ApplicationUser? vetUser = null;
-            if (await userManager.FindByEmailAsync(vetEmail) == null)
+            var vetUser = await userManager.FindByEmailAsync(vetEmail);
+            if (vetUser == null)
             {
                 vetUser = new ApplicationUser
                 {
                     UserName = vetEmail,
                     Email = vetEmail,
                     AdSoyad = "Dr. Ayşe Koçe",
-                    EmailConfirmed = true
+                    EmailConfirmed = true,
+                    McpApiToken = "pawcare-vet-token-2026"
                 };
                 var result = await userManager.CreateAsync(vetUser, "Vet123!");
                 if (result.Succeeded)
                     await userManager.AddToRoleAsync(vetUser, "Veteriner");
             }
-            else
+            else if (string.IsNullOrEmpty(vetUser.McpApiToken))
             {
-                vetUser = (ApplicationUser?)await userManager.FindByEmailAsync(vetEmail);
+                vetUser.McpApiToken = "pawcare-vet-token-2026";
+                await userManager.UpdateAsync(vetUser);
             }
 
             // Demo Üye
             var uyeEmail = "demo@sakarya.edu.tr";
-            if (await userManager.FindByEmailAsync(uyeEmail) == null)
+            var uye = await userManager.FindByEmailAsync(uyeEmail);
+            if (uye == null)
             {
-                var uye = new ApplicationUser
+                uye = new ApplicationUser
                 {
                     UserName = uyeEmail,
                     Email = uyeEmail,
                     AdSoyad = "Demo Kullanıcı",
-                    EmailConfirmed = true
+                    EmailConfirmed = true,
+                    McpApiToken = "pawcare-demo-token-2026"
                 };
                 var result = await userManager.CreateAsync(uye, "Demo123!");
                 if (result.Succeeded)
                     await userManager.AddToRoleAsync(uye, "Uye");
             }
+            else if (string.IsNullOrEmpty(uye.McpApiToken))
+            {
+                uye.McpApiToken = "pawcare-demo-token-2026";
+                await userManager.UpdateAsync(uye);
+            }
 
-            // Klinik verisi
-            if (!context.Klinikler.Any())
+            // Klinik, Hizmet, Hekim ve Müsaitlik verisi
+            if (!await context.Klinikler.AnyAsync())
             {
                 var klinik = new Klinik
                 {
@@ -119,6 +135,22 @@ namespace VetClinic.Data
                 context.Hekimler.AddRange(hekim1, hekim2);
                 await context.SaveChangesAsync();
 
+                // Hekimlerin verebildiği hizmetler
+                var hekimHizmetler = new List<HekimHizmet>
+                {
+                    new() { HekimId = hekim1.Id, HizmetId = hizmetler[0].Id }, // Genel Muayene
+                    new() { HekimId = hekim1.Id, HizmetId = hizmetler[1].Id }, // Aşı Uygulaması
+                    new() { HekimId = hekim1.Id, HizmetId = hizmetler[4].Id }, // Tıraş & Bakım
+                    new() { HekimId = hekim1.Id, HizmetId = hizmetler[5].Id }, // Kan Tahlili
+
+                    new() { HekimId = hekim2.Id, HizmetId = hizmetler[0].Id }, // Genel Muayene
+                    new() { HekimId = hekim2.Id, HizmetId = hizmetler[2].Id }, // Kısırlaştırma
+                    new() { HekimId = hekim2.Id, HizmetId = hizmetler[3].Id }, // Diş Temizliği
+                    new() { HekimId = hekim2.Id, HizmetId = hizmetler[5].Id }, // Kan Tahlili
+                };
+                context.HekimHizmetler.AddRange(hekimHizmetler);
+                await context.SaveChangesAsync();
+
                 // Müsaitlikler
                 var gunler = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
                 foreach (var gun in gunler)
@@ -139,6 +171,86 @@ namespace VetClinic.Data
                     });
                 }
                 await context.SaveChangesAsync();
+
+                // Demo üye için örnek evcil hayvan ve aşı kayıtları
+                if (uye != null && !await context.Hayvanlar.AnyAsync())
+                {
+                    var pamuk = new Hayvan
+                    {
+                        SahipId = uye.Id,
+                        Isim = "Pamuk",
+                        Tur = "Kedi",
+                        Irk = "British Shorthair",
+                        DogumTarihi = new DateTime(2023, 5, 12),
+                        Kilo = 4.2,
+                        Cinsiyet = "Dişi",
+                        Notlar = "Düzenli takip hastası"
+                    };
+                    var karabas = new Hayvan
+                    {
+                        SahipId = uye.Id,
+                        Isim = "Karabaş",
+                        Tur = "Köpek",
+                        Irk = "Golden Retriever",
+                        DogumTarihi = new DateTime(2021, 9, 3),
+                        Kilo = 26.5,
+                        Cinsiyet = "Erkek",
+                        Notlar = "Aşıları düzenli yapılıyor"
+                    };
+                    context.Hayvanlar.AddRange(pamuk, karabas);
+                    await context.SaveChangesAsync();
+
+                    context.AsiKayitlari.AddRange(
+                        new AsiKaydi
+                        {
+                            HayvanId = pamuk.Id,
+                            AsiAdi = "Kuduz Aşısı",
+                            YapilanTarih = DateTime.Today.AddMonths(-11).AddDays(-15),
+                            SonrakiDozTarihi = DateTime.Today.AddDays(15),
+                            UygulayanHekim = "Dr. Ayşe Koçe",
+                            Notlar = "Yıllık tekrar dozu yaklaşıyor"
+                        },
+                        new AsiKaydi
+                        {
+                            HayvanId = pamuk.Id,
+                            AsiAdi = "Karma Aşı",
+                            YapilanTarih = DateTime.Today.AddMonths(-2),
+                            SonrakiDozTarihi = DateTime.Today.AddMonths(10),
+                            UygulayanHekim = "Dr. Ayşe Koçe",
+                            Notlar = "Sorunsuz uygulandı"
+                        },
+                        new AsiKaydi
+                        {
+                            HayvanId = karabas.Id,
+                            AsiAdi = "İç-Dış Parazit",
+                            YapilanTarih = DateTime.Today.AddMonths(-2),
+                            SonrakiDozTarihi = DateTime.Today.AddDays(10),
+                            UygulayanHekim = "Dr. Ayşe Koçe"
+                        }
+                    );
+
+                    var gecmisRandevu = new Randevu
+                    {
+                        HayvanId = pamuk.Id,
+                        HekimId = hekim1.Id,
+                        HizmetId = hizmetler[0].Id,
+                        SahipId = uye.Id,
+                        RandevuTarihi = DateTime.Today.AddDays(-7).AddHours(10),
+                        Durum = RandevuDurumu.Tamamlandi,
+                        SahipNotu = "Rutin kontrol"
+                    };
+                    context.Randevular.Add(gecmisRandevu);
+                    await context.SaveChangesAsync();
+
+                    context.MuayeneNotlari.Add(new MuayeneNotu
+                    {
+                        RandevuId = gecmisRandevu.Id,
+                        Teshis = "Genel sağlık durumu iyi",
+                        Tedavi = "Koruyucu bakım önerildi",
+                        Not = "Ateş ve nabız normal aralıkta."
+                    });
+                    await context.SaveChangesAsync();
+                }
             }
         }
     }

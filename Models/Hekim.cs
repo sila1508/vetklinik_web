@@ -34,6 +34,7 @@ namespace VetClinic.Models
         public Klinik? Klinik { get; set; }
         public ApplicationUser? User { get; set; }
         public ICollection<HekimMusaitlik> Musaitlikler { get; set; } = new List<HekimMusaitlik>();
+        public ICollection<HekimHizmet> HekimHizmetler { get; set; } = new List<HekimHizmet>();
         public ICollection<Randevu> Randevular { get; set; } = new List<Randevu>();
     }
 }

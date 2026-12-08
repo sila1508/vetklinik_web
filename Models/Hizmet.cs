@@ -28,6 +28,7 @@ namespace VetClinic.Models
 
         // Navigation
         public Klinik? Klinik { get; set; }
+        public ICollection<HekimHizmet> HekimHizmetler { get; set; } = new List<HekimHizmet>();
         public ICollection<Randevu> Randevular { get; set; } = new List<Randevu>();
     }
 }

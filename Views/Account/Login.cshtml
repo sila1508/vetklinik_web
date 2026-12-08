@@ -1,3 +1,4 @@
+@model VetClinic.Controllers.LoginViewModel
 @{
     ViewData["Title"] = "Giriş Yap";
     Layout = "_Layout";
@@ -15,27 +16,29 @@
                 <div class="card auth-card">
                     <div class="card-body p-4">
                         <form asp-action="Login" method="post">
-                            <div asp-validation-summary="All" class="alert alert-danger py-2 small" style="display:none"></div>
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" style="@(ViewData.ModelState.IsValid ? "display:none;" : "")"></div>
                             @Html.AntiForgeryToken()
 
                             <div class="mb-3">
-                                <label class="form-label">E-posta</label>
-                                <input type="email" name="Email" class="form-control" placeholder="ornek@sakarya.edu.tr" required autofocus />
+                                <label asp-for="Email" class="form-label"></label>
+                                <input asp-for="Email" type="email" class="form-control" placeholder="ornek@sakarya.edu.tr" autofocus />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label">Şifre</label>
+                                <label asp-for="Password" class="form-label"></label>
                                 <div class="input-group">
-                                    <input type="password" name="Password" class="form-control" placeholder="••••••" required />
+                                    <input asp-for="Password" type="password" class="form-control" placeholder="••••••" />
                                     <button type="button" class="btn btn-outline-secondary" onclick="togglePassword(this)" aria-label="Şifreyi göster">
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
+                                <span asp-validation-for="Password" class="text-danger small"></span>
                             </div>
 
                             <div class="mb-4 d-flex justify-content-between align-items-center">
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="RememberMe" id="rememberMe" />
+                                    <input class="form-check-input" asp-for="RememberMe" id="rememberMe" />
                                     <label class="form-check-label small" for="rememberMe">Beni hatırla</label>
                                 </div>
                             </div>
@@ -56,6 +59,7 @@
                 <div class="mt-3 p-3 rounded border small text-muted" style="background-color: var(--bg-surface);">
                     <div class="fw-semibold text-dark mb-1">Demo Hesap Bilgileri</div>
                     <div><strong>Admin:</strong> ogrencinumarasi@sakarya.edu.tr / sau</div>
+                    <div><strong>Veteriner:</strong> drkoce@sakarya.edu.tr / Vet123!</div>
                     <div><strong>Üye:</strong> demo@sakarya.edu.tr / Demo123!</div>
                 </div>
             </div>
@@ -64,6 +68,7 @@
 </section>
 
 @section Scripts {
+<partial name="_ValidationScriptsPartial" />
 <script>
 function togglePassword(btn) {
     var input = btn.previousElementSibling;
@@ -76,12 +81,5 @@ function togglePassword(btn) {
         icon.className = 'bi bi-eye';
     }
 }
-
-document.addEventListener('DOMContentLoaded', function() {
-    var vs = document.querySelector('[data-valmsg-summary]');
-    if (vs && vs.querySelectorAll('li').length > 0) {
-        vs.closest('.alert')?.removeAttribute('style');
-    }
-});
 </script>
 }

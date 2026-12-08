@@ -34,4 +34,7 @@ public class HekimVM
 
     [Display(Name = "Aktif Hekim")]
     public bool Aktif { get; set; } = true;
+
+    [Display(Name = "Verebildiği Hizmetler")]
+    public List<int> SeciliHizmetIds { get; set; } = new();
 }
