@@ -4,7 +4,6 @@ namespace VetClinic.TagHelpers;
 
 /// <summary>
 /// Ücret değerlerini para birimiyle biçimlendiren özel Fiyat Tag Helper'ı.
-/// Kullanımı: <fiyat deger="350.0" />
 /// </summary>
 public class FiyatTagHelper : TagHelper
 {
