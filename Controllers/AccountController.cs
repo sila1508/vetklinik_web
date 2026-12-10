@@ -18,6 +18,8 @@ namespace VetClinic.Controllers
             _signInManager = signInManager;
         }
 
+        private static string GenerateMcpToken() => Guid.NewGuid().ToString("N");
+
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
@@ -67,7 +69,7 @@ namespace VetClinic.Controllers
                 AdSoyad = model.AdSoyad,
                 Adres = model.Adres,
                 EmailConfirmed = true,
-                McpApiToken = Guid.NewGuid().ToString("N")
+                McpApiToken = GenerateMcpToken()
             };
 
             var result = await _userManager.CreateAsync(user, model.Password);
@@ -106,7 +108,7 @@ namespace VetClinic.Controllers
 
             if (string.IsNullOrEmpty(user.McpApiToken))
             {
-                user.McpApiToken = Guid.NewGuid().ToString("N");
+                user.McpApiToken = GenerateMcpToken();
                 await _userManager.UpdateAsync(user);
             }
 
@@ -155,7 +157,7 @@ namespace VetClinic.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return NotFound();
 
-            user.McpApiToken = Guid.NewGuid().ToString("N");
+            user.McpApiToken = GenerateMcpToken();
             await _userManager.UpdateAsync(user);
             TempData["Success"] = "MCP erişim anahtarınız yenilendi.";
             return RedirectToAction(nameof(Profile));
