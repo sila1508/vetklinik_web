@@ -12,7 +12,7 @@ namespace VetClinic.Models
         [Display(Name = "Aşı Adı")]
         public string AsiAdi { get; set; } = string.Empty;
 
-        [Display(Name = "Yapıldığı Tarih")]
+        [Display(Name = "Aşının Yapıldığı Tarih")]
         [DataType(DataType.Date)]
         public DateTime YapilanTarih { get; set; }
 
