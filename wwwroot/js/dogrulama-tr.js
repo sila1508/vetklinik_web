@@ -29,7 +29,10 @@
 
     $.validator.addMethod('gelecektarih', function (value, element) {
         if (this.optional(element) || !value) return true;
-        var girilen = new Date(value);
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+        var girilen = m
+            ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+            : new Date(value);
         if (isNaN(girilen.getTime())) return false;
         var bugun = new Date();
         bugun.setHours(0, 0, 0, 0);
