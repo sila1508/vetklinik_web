@@ -431,6 +431,14 @@ a:hover {
     margin-bottom: 0.35rem;
 }
 
+.validation-summary-valid {
+    display: none;
+}
+
+.input-validation-error {
+    border-color: var(--danger);
+}
+
 /* ===== DASHBOARD STATS ===== */
 .stat-card {
     background-color: var(--bg-surface);
