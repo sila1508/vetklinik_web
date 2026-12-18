@@ -43,8 +43,33 @@ namespace VetClinic.Data
                 await userManager.UpdateAsync(admin);
             }
 
+            // Daha önce oluşturulmuş veritabanlarında eski doktor adı/e-postası varsa yeni değerlere taşınır
+            const string eskiVetEmail = "drkoce@sakarya.edu.tr";
+            const string yeniVetEmail = "fatmayilmaz@sakarya.edu.tr";
+            var eskiVet = await userManager.FindByEmailAsync(eskiVetEmail);
+            if (eskiVet != null && await userManager.FindByEmailAsync(yeniVetEmail) == null)
+            {
+                await userManager.SetUserNameAsync(eskiVet, yeniVetEmail);
+                await userManager.SetEmailAsync(eskiVet, yeniVetEmail);
+                eskiVet.AdSoyad = "Dr. Fatma Yılmaz";
+                await userManager.UpdateAsync(eskiVet);
+            }
+            foreach (var hk in context.Hekimler.Where(x => x.AdSoyad == "Dr. Ayşe Koçe" || x.Email == eskiVetEmail).ToList())
+            {
+                hk.AdSoyad = "Dr. Fatma Yılmaz";
+                hk.Email = yeniVetEmail;
+            }
+            foreach (var hk in context.Hekimler.Where(x => x.AdSoyad == "Dr. Mehmet Demir" || x.Email == "mdemir@pawcare.tr").ToList())
+            {
+                hk.AdSoyad = "Dr. Oğuz Güven";
+                hk.Email = "oguzguven@pawcare.tr";
+            }
+            foreach (var ak in context.AsiKayitlari.Where(x => x.UygulayanHekim == "Dr. Ayşe Koçe").ToList())
+                ak.UygulayanHekim = "Dr. Fatma Yılmaz";
+            await context.SaveChangesAsync();
+
             // Demo Veteriner kullanıcı
-            var vetEmail = "drkoce@sakarya.edu.tr";
+            var vetEmail = "fatmayilmaz@sakarya.edu.tr";
             var vetUser = await userManager.FindByEmailAsync(vetEmail);
             if (vetUser == null)
             {
@@ -52,7 +77,7 @@ namespace VetClinic.Data
                 {
                     UserName = vetEmail,
                     Email = vetEmail,
-                    AdSoyad = "Dr. Ayşe Koçe",
+                    AdSoyad = "Dr. Fatma Yılmaz",
                     EmailConfirmed = true,
                     McpApiToken = "pawcare-vet-token-2026"
                 };
@@ -121,16 +146,16 @@ namespace VetClinic.Data
                 {
                     KlinikId = klinik.Id,
                     UserId = vetUser?.Id,
-                    AdSoyad = "Dr. Ayşe Koçe",
+                    AdSoyad = "Dr. Fatma Yılmaz",
                     UzmanlikAlanlari = "Küçük Hayvan, Dermatoloji",
                     Email = vetEmail
                 };
                 var hekim2 = new Hekim
                 {
                     KlinikId = klinik.Id,
-                    AdSoyad = "Dr. Mehmet Demir",
+                    AdSoyad = "Dr. Oğuz Güven",
                     UzmanlikAlanlari = "Egzotik Hayvan, Cerrahi",
-                    Email = "mdemir@pawcare.tr"
+                    Email = "oguzguven@pawcare.tr"
                 };
                 context.Hekimler.AddRange(hekim1, hekim2);
                 await context.SaveChangesAsync();
@@ -207,7 +232,7 @@ namespace VetClinic.Data
                             AsiAdi = "Kuduz Aşısı",
                             YapilanTarih = DateTime.Today.AddMonths(-11).AddDays(-15),
                             SonrakiDozTarihi = DateTime.Today.AddDays(15),
-                            UygulayanHekim = "Dr. Ayşe Koçe",
+                            UygulayanHekim = "Dr. Fatma Yılmaz",
                             Notlar = "Yıllık tekrar dozu yaklaşıyor"
                         },
                         new AsiKaydi
@@ -216,7 +241,7 @@ namespace VetClinic.Data
                             AsiAdi = "Karma Aşı",
                             YapilanTarih = DateTime.Today.AddMonths(-2),
                             SonrakiDozTarihi = DateTime.Today.AddMonths(10),
-                            UygulayanHekim = "Dr. Ayşe Koçe",
+                            UygulayanHekim = "Dr. Fatma Yılmaz",
                             Notlar = "Sorunsuz uygulandı"
                         },
                         new AsiKaydi
@@ -225,7 +250,7 @@ namespace VetClinic.Data
                             AsiAdi = "İç-Dış Parazit",
                             YapilanTarih = DateTime.Today.AddMonths(-2),
                             SonrakiDozTarihi = DateTime.Today.AddDays(10),
-                            UygulayanHekim = "Dr. Ayşe Koçe"
+                            UygulayanHekim = "Dr. Fatma Yılmaz"
                         }
                     );
 

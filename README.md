@@ -35,7 +35,7 @@
 | Rol | E-Posta | Şifre | Yetki Kapsamı |
 |---|---|---|---|
 | **Admin** | `ogrencinumarasi@sakarya.edu.tr` | `sau` | Tüm yönetim sayfaları, kullanıcı rolleri, klinik/hekim/hizmet yönetimi, raporlar |
-| **Veteriner** | `drkoce@sakarya.edu.tr` | `Vet123!` | Randevu onay/red, muayene/teşhis/tedavi notları |
+| **Veteriner** | `fatmayilmaz@sakarya.edu.tr` | `Vet123!` | Randevu onay/red, muayene/teşhis/tedavi notları |
 | **Üye / Hasta Sahibi** | `demo@sakarya.edu.tr` | `Demo123!` | Evcil hayvan yönetimi, aşı ekleme/düzenleme/takip, randevu oluşturma ve görüntüleme |
 
 ---
